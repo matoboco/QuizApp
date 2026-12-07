@@ -1,10 +1,12 @@
 import React, { useRef, useState } from 'react';
 import Button from '@/components/common/Button';
 import Modal from '@/components/common/Modal';
-import { parseQuizTxt, type ParsedQuiz, type ParseError } from '@/lib/quizTxt';
+import type { ParsedQuiz, ParseError } from '@/lib/quizTxt';
+import { importQuizFile, discardUploadedImages, type ImportProgress } from '@/lib/quizArchive';
 
 interface ImportQuizButtonProps {
-  onImport: (data: ParsedQuiz) => Promise<void>;
+  /** Saves the parsed quiz; resolves to false if saving failed. */
+  onImport: (data: ParsedQuiz) => Promise<boolean>;
 }
 
 export default function ImportQuizButton({ onImport }: ImportQuizButtonProps) {
@@ -12,6 +14,7 @@ export default function ImportQuizButton({ onImport }: ImportQuizButtonProps) {
   const [errors, setErrors] = useState<ParseError[]>([]);
   const [showErrors, setShowErrors] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
 
   const handleClick = () => {
     inputRef.current?.click();
@@ -24,20 +27,27 @@ export default function ImportQuizButton({ onImport }: ImportQuizButtonProps) {
     // Reset input so the same file can be selected again
     e.target.value = '';
 
-    const text = await file.text();
-    const result = parseQuizTxt(text);
-
-    if (!result.ok) {
-      setErrors(result.errors);
-      setShowErrors(true);
-      return;
-    }
-
+    setIsImporting(true);
+    setProgress(null);
     try {
-      setIsImporting(true);
-      await onImport(result.data);
+      const result = await importQuizFile(file, setProgress);
+      if (!result.ok) {
+        setErrors(result.errors);
+        setShowErrors(true);
+        return;
+      }
+
+      const saved = await onImport(result.data);
+      if (!saved) {
+        // The quiz was not created, so its uploaded images are of no use.
+        await discardUploadedImages(result.uploadedImages);
+      }
+    } catch (err: any) {
+      setErrors([{ line: 0, message: err?.message || 'Failed to read the file' }]);
+      setShowErrors(true);
     } finally {
       setIsImporting(false);
+      setProgress(null);
     }
   };
 
@@ -64,13 +74,15 @@ export default function ImportQuizButton({ onImport }: ImportQuizButtonProps) {
             d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
           />
         </svg>
-        Import
+        {progress && progress.total > 0
+          ? `Uploading images ${progress.uploaded}/${progress.total}`
+          : 'Import'}
       </Button>
 
       <input
         ref={inputRef}
         type="file"
-        accept=".quiz.txt,.txt"
+        accept=".quiz.txt,.txt,.zip"
         className="hidden"
         onChange={handleFileChange}
       />
@@ -91,7 +103,11 @@ export default function ImportQuizButton({ onImport }: ImportQuizButtonProps) {
         <ul className="max-h-60 overflow-y-auto space-y-1">
           {errors.map((err, i) => (
             <li key={i} className="text-sm">
-              <span className="font-mono text-red-400">Line {err.line}:</span>{' '}
+              {err.line > 0 && (
+                <>
+                  <span className="font-mono text-red-400">Line {err.line}:</span>{' '}
+                </>
+              )}
               <span className="text-gray-300">{err.message}</span>
             </li>
           ))}

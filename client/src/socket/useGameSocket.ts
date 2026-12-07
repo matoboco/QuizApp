@@ -348,7 +348,7 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
     const onQuestion = (data: {
       id: string;
       text: string;
-      imageUrl?: string;
+      imageUrls?: string[];
       questionType: import('@shared/types/quiz').QuestionType;
       requireAll: boolean;
       timeLimit: number;
@@ -363,7 +363,7 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
           currentQuestion: {
             id: data.id,
             text: data.text,
-            imageUrl: data.imageUrl,
+            imageUrls: data.imageUrls,
             questionType: data.questionType,
             requireAll: data.requireAll,
             timeLimit: data.timeLimit,

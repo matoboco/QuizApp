@@ -159,7 +159,7 @@ class GameEngine {
     this.io.to(playerRoom(sessionId)).emit('player:question', {
       id: question.id,
       text: question.text,
-      imageUrl: question.imageUrl,
+      imageUrls: question.imageUrls,
       questionType: question.questionType,
       requireAll: question.requireAll,
       timeLimit: question.timeLimit,

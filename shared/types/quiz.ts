@@ -23,12 +23,14 @@ export interface QuizSummary {
   updatedAt: string;
 }
 
+export const MAX_QUESTION_IMAGES = 4;
+
 export interface Question {
   id: string;
   quizId: string;
   text: string;
   description?: string; // optional hint/instruction shown to players
-  imageUrl?: string;
+  imageUrls?: string[]; // up to MAX_QUESTION_IMAGES
   questionType: QuestionType;
   requireAll: boolean; // multi-select: require all correct answers
   timeLimit: number; // seconds
@@ -63,7 +65,7 @@ export interface CreateQuestionInput {
   id?: string;
   text: string;
   description?: string;
-  imageUrl?: string;
+  imageUrls?: string[];
   questionType?: QuestionType;
   requireAll?: boolean;
   timeLimit: number;

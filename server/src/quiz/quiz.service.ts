@@ -2,6 +2,7 @@ import { Quiz, QuizSummary } from '@shared/types';
 import { quizRepository } from '../db/repositories';
 import { NotFoundError, ForbiddenError, BadRequestError } from '../middleware/error.middleware';
 import { CreateQuizInput, UpdateQuizInput } from './quiz.validation';
+import { removeUnreferencedImages } from '../upload/upload.service';
 
 class QuizService {
   async createQuiz(hostId: string, data: CreateQuizInput): Promise<Quiz> {
@@ -48,6 +49,8 @@ class QuizService {
     // If questions are provided, replace them all in a transaction
     if (data.questions) {
       await quizRepository.replaceQuestions(quizId, data.questions);
+      // Drop uploaded images that the edit removed or replaced
+      await removeUnreferencedImages(quiz.questions.flatMap((q) => q.imageUrls ?? []));
     }
 
     // Update quiz metadata fields (title, description, isPublished)
@@ -71,6 +74,7 @@ class QuizService {
     }
 
     await quizRepository.delete(quizId);
+    await removeUnreferencedImages(quiz.questions.flatMap((q) => q.imageUrls ?? []));
   }
 
   async getQuizForGame(quizId: string): Promise<Quiz> {
@@ -122,7 +126,7 @@ class QuizService {
       const questionsInput = quiz.questions.map((q) => ({
         text: q.text,
         description: q.description,
-        imageUrl: q.imageUrl,
+        imageUrls: q.imageUrls,
         questionType: q.questionType,
         requireAll: q.requireAll,
         timeLimit: q.timeLimit,

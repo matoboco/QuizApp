@@ -48,7 +48,10 @@ export interface QuestionsTable {
   quiz_id: string;
   text: string;
   description: string | null;
+  /** @deprecated replaced by image_urls */
   image_url: string | null;
+  /** JSON array of image URLs */
+  image_urls: string | null;
   question_type: string;
   require_all: number;
   time_limit: number;

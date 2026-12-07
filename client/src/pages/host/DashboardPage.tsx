@@ -8,7 +8,8 @@ import DeleteQuizDialog from '@/components/quiz/DeleteQuizDialog';
 import ImportQuizButton from '@/components/quiz/ImportQuizButton';
 import Button from '@/components/common/Button';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
-import { serializeQuizTxt, downloadQuizTxt, sanitizeFilename, type ParsedQuiz } from '@/lib/quizTxt';
+import type { ParsedQuiz } from '@/lib/quizTxt';
+import { exportQuiz } from '@/lib/quizArchive';
 import type { QuizSummary } from '@shared/types/quiz';
 
 type DashboardTab = 'my' | 'public';
@@ -94,9 +95,10 @@ export default function DashboardPage() {
       } catch {
         quiz = await getPublicQuizApi(id);
       }
-      const content = serializeQuizTxt(quiz);
-      const filename = `${sanitizeFilename(quiz.title)}.quiz.txt`;
-      downloadQuizTxt(filename, content);
+      const { missingImages } = await exportQuiz(quiz);
+      if (missingImages > 0) {
+        setActionError(`Exported without ${missingImages} image(s) that could not be loaded`);
+      }
     } catch (err: any) {
       const message =
         err?.response?.data?.error || err?.message || 'Failed to export quiz';
@@ -122,10 +124,12 @@ export default function DashboardPage() {
       const quiz = await createQuizApi({ title: parsed.title, description: parsed.description });
       await updateQuizApi(quiz.id, { questions: parsed.questions });
       await refetch();
+      return true;
     } catch (err: any) {
       const message =
         err?.response?.data?.error || err?.message || 'Failed to import quiz';
       setActionError(message);
+      return false;
     }
   }, [refetch]);
 

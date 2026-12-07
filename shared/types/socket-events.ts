@@ -38,7 +38,7 @@ export interface ServerToClientEvents {
 
   // Player events
   'player:state-update': (state: PlayerGameState) => void;
-  'player:question': (data: { id: string; text: string; imageUrl?: string; questionType: QuestionType; requireAll: boolean; timeLimit: number; answers: { id: string; text: string; orderIndex: number }[]; questionIndex: number; totalQuestions: number }) => void;
+  'player:question': (data: { id: string; text: string; imageUrls?: string[]; questionType: QuestionType; requireAll: boolean; timeLimit: number; answers: { id: string; text: string; orderIndex: number }[]; questionIndex: number; totalQuestions: number }) => void;
   'player:answer-result': (result: ScoreBreakdown) => void;
   'player:game-status': (status: GameStatus) => void;
   'player:kicked': () => void;

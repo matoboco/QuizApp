@@ -77,7 +77,7 @@ export interface PlayerGameState {
     id: string;
     text: string;
     description?: string;
-    imageUrl?: string;
+    imageUrls?: string[];
     questionType: QuestionType;
     requireAll: boolean;
     timeLimit: number;

@@ -18,7 +18,7 @@ interface QuestionRow {
   quiz_id: string;
   text: string;
   description: string | null;
-  image_url: string | null;
+  image_urls: string | null;
   question_type: string;
   require_all: number;
   time_limit: number;
@@ -65,13 +65,23 @@ function rowToAnswer(row: AnswerRow): Answer {
   };
 }
 
+function parseImageUrls(json: string | null): string[] | undefined {
+  if (!json) return undefined;
+  try {
+    const urls = JSON.parse(json);
+    return Array.isArray(urls) && urls.length > 0 ? urls.map(String) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function rowToQuestion(row: QuestionRow, answers: Answer[]): Question {
   return {
     id: row.id,
     quizId: row.quiz_id,
     text: row.text,
     description: row.description ?? undefined,
-    imageUrl: row.image_url ?? undefined,
+    imageUrls: parseImageUrls(row.image_urls),
     questionType: (row.question_type || 'multiple-choice') as QuestionType,
     requireAll: row.require_all === 1,
     timeLimit: row.time_limit,
@@ -292,7 +302,7 @@ export class QuizRepository {
             quiz_id: quizId,
             text: q.text,
             description: q.description || null,
-            image_url: q.imageUrl || null,
+            image_urls: q.imageUrls?.length ? JSON.stringify(q.imageUrls) : null,
             question_type: q.questionType || 'multiple-choice',
             require_all: q.requireAll ? 1 : 0,
             time_limit: q.timeLimit,
@@ -333,7 +343,7 @@ export class QuizRepository {
           quizId,
           text: q.text,
           description: q.description,
-          imageUrl: q.imageUrl,
+          imageUrls: q.imageUrls?.length ? q.imageUrls : undefined,
           questionType: q.questionType || 'multiple-choice',
           requireAll: q.requireAll || false,
           timeLimit: q.timeLimit,
@@ -354,6 +364,23 @@ export class QuizRepository {
 
       return result;
     });
+  }
+
+  /** Returns those of the given image URLs that at least one question still uses. */
+  async findReferencedImageUrls(urls: string[]): Promise<string[]> {
+    const db = getKysely();
+    const referenced: string[] = [];
+    for (const url of urls) {
+      // image_urls is a JSON array, so match the quoted URL inside it
+      const row = await db
+        .selectFrom('questions')
+        .select('id')
+        .where('image_urls', 'like', `%${JSON.stringify(url)}%`)
+        .limit(1)
+        .executeTakeFirst();
+      if (row) referenced.push(url);
+    }
+    return referenced;
   }
 
   async countByHostId(hostId: string): Promise<number> {

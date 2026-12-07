@@ -6,18 +6,9 @@ import { ApiResponse } from '@shared/types';
 import { config } from '../config';
 import { authenticate, requireHost } from '../middleware/auth.middleware';
 import { BadRequestError, NotFoundError, AppError } from '../utils/errors';
+import { UPLOADS_URL_PREFIX, UPLOAD_MIME_BY_EXT, removeUnreferencedImages } from './upload.service';
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-
-/** Path (without base path) under which uploaded images are served. */
-export const UPLOADS_URL_PREFIX = '/api/uploads/';
-
-const MIME_BY_EXT: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-};
 
 /** Detects the image type from the file signature; the client's Content-Type is not trusted. */
 function detectImageExt(buf: Buffer): string | null {
@@ -81,7 +72,7 @@ uploadRouter.get('/:id', async (req: Request, res: Response, next: NextFunction)
     if (!/^[0-9a-f]{32}$/.test(id)) {
       throw new NotFoundError('Image not found');
     }
-    for (const [ext, mime] of Object.entries(MIME_BY_EXT)) {
+    for (const [ext, mime] of Object.entries(UPLOAD_MIME_BY_EXT)) {
       const filePath = path.join(config.uploadDir, `${id}.${ext}`);
       try {
         const data = await fs.promises.readFile(filePath);
@@ -101,5 +92,22 @@ uploadRouter.get('/:id', async (req: Request, res: Response, next: NextFunction)
     next(err);
   }
 });
+
+// Delete an uploaded image that no question uses (e.g. after a failed import).
+// Images that are still referenced by a question are left untouched.
+uploadRouter.delete(
+  '/:id',
+  authenticate,
+  requireHost,
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      await removeUnreferencedImages([`${UPLOADS_URL_PREFIX}${req.params.id}`]);
+      const response: ApiResponse = { success: true };
+      res.json(response);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 export { uploadRouter };

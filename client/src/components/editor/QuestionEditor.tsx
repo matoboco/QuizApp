@@ -77,8 +77,8 @@ export default function QuestionEditor({
 
       <QuestionImageField
         key={question.id}
-        imageUrl={question.imageUrl}
-        onChange={(imageUrl) => onChange({ imageUrl })}
+        imageUrls={question.imageUrls ?? []}
+        onChange={(imageUrls) => onChange({ imageUrls: imageUrls.length > 0 ? imageUrls : undefined })}
       />
 
       {/* Time Limit and Points */}

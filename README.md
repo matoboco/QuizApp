@@ -97,6 +97,7 @@ Export any quiz from the dashboard as a `.quiz.txt` file and import it back (or 
 
 ## What is the capital of France?
 >> Hint: It's known as the City of Light
+image: images/paris.jpg
 type: multiple-choice
 * Paris
 - London
@@ -133,6 +134,24 @@ time: 30
 answer: 206
 tolerance: 50
 ```
+
+#### Images
+
+A question can have up to four images, one `image:` line each. A line holds either an `http(s)` URL or a path to a file next to the text file. During the game the images are shown as a collage whose layout depends on their number and orientation; they are cropped around their centre to fit. To import a quiz with image files, zip the text file together with its images and import the `.zip`:
+
+```
+my-quiz.zip
+├── my-quiz.quiz.txt
+└── images/
+    ├── paris.jpg
+    └── wall.png
+```
+
+- The archive must contain exactly one `.txt` file; image paths are relative to it (a wrapping top-level folder is fine).
+- Images must be PNG, JPEG, GIF or WebP, up to 5 MB each.
+- The archive is unpacked in the browser and images are uploaded one at a time, so the archive size is not limited by the server's request size limit.
+- Exporting a quiz with uploaded images produces the same `.zip` layout; quizzes without uploaded images still export as a plain `.quiz.txt`.
+
 
 Format rules:
 - `# Title` and optional `> Description` at the top

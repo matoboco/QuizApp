@@ -1,12 +1,26 @@
 import type { Quiz, CreateQuestionInput, CreateAnswerInput, QuestionType } from '@shared/types/quiz';
-import { DEFAULT_TIME_LIMIT, DEFAULT_POINTS } from '@shared/types/quiz';
+import { DEFAULT_TIME_LIMIT, DEFAULT_POINTS, MAX_QUESTION_IMAGES } from '@shared/types/quiz';
 
 // ── Types ──────────────────────────────────────────────────────────────
+
+/** An `image:` line that points to a file instead of an http(s) URL. */
+export interface LocalImageRef {
+  questionIndex: number;
+  /** Position within the question's `imageUrls`. */
+  imageIndex: number;
+  line: number;
+  path: string;
+}
 
 export interface ParsedQuiz {
   title: string;
   description?: string;
   questions: CreateQuestionInput[];
+  /**
+   * Entries of `imageUrls` that are still file paths relative to the quiz text
+   * file. They must be resolved (see quizArchive.ts) before the quiz is saved.
+   */
+  localImages: LocalImageRef[];
 }
 
 export interface ParseError {
@@ -20,7 +34,11 @@ export type ParseResult =
 
 // ── Serializer ─────────────────────────────────────────────────────────
 
-export function serializeQuizTxt(quiz: Quiz): string {
+/**
+ * @param imagePaths maps an image URL to the path written to the
+ *   `image:` line (used when images are exported next to the text file).
+ */
+export function serializeQuizTxt(quiz: Quiz, imagePaths?: Map<string, string | null>): string {
   const lines: string[] = [];
 
   lines.push(`# ${quiz.title}`);
@@ -35,6 +53,12 @@ export function serializeQuizTxt(quiz: Quiz): string {
     lines.push(`## ${q.text}`);
     if (q.description) {
       lines.push(`>> ${q.description}`);
+    }
+    for (const url of q.imageUrls ?? []) {
+      const image = imagePaths?.has(url) ? imagePaths.get(url) : url;
+      if (image) {
+        lines.push(`image: ${image}`);
+      }
     }
     lines.push(`type: ${q.questionType}`);
     if (q.timeLimit !== DEFAULT_TIME_LIMIT) {
@@ -90,6 +114,7 @@ export function parseQuizTxt(input: string): ParseResult {
   let title = '';
   let description: string | undefined;
   const questions: CreateQuestionInput[] = [];
+  const localImages: LocalImageRef[] = [];
 
   let state: State = State.INIT;
   let currentQuestion: Partial<CreateQuestionInput> | null = null;
@@ -145,6 +170,7 @@ export function parseQuizTxt(input: string): ParseResult {
     questions.push({
       text: currentQuestion.text!,
       description: currentQuestion.description,
+      imageUrls: currentQuestion.imageUrls,
       questionType: qType,
       timeLimit: currentQuestion.timeLimit ?? DEFAULT_TIME_LIMIT,
       points: currentQuestion.points ?? DEFAULT_POINTS,
@@ -228,9 +254,9 @@ export function parseQuizTxt(input: string): ParseResult {
       continue;
     }
 
-    // Meta lines (type:, time:, points:, requireAll:)
+    // Meta lines (type:, image:, time:, points:, requireAll:, answer:, tolerance:)
     if (state === State.QUESTION_META || state === State.ANSWERS) {
-      const metaMatch = trimmed.match(/^(type|time|points|requireAll|answer|tolerance)\s*:\s*(.+)$/);
+      const metaMatch = trimmed.match(/^(type|image|time|points|requireAll|answer|tolerance)\s*:\s*(.+)$/);
       if (metaMatch && state === State.QUESTION_META) {
         const [, key, value] = metaMatch;
         if (!currentQuestion) {
@@ -245,6 +271,24 @@ export function parseQuizTxt(input: string): ParseResult {
               errors.push({ line: lineNum, message: `Invalid question type: "${value.trim()}"` });
             } else {
               currentQuestion.questionType = value.trim() as QuestionType;
+            }
+            break;
+          }
+          case 'image': {
+            const image = value.trim();
+            const images = currentQuestion.imageUrls ?? (currentQuestion.imageUrls = []);
+            if (images.length >= MAX_QUESTION_IMAGES) {
+              errors.push({ line: lineNum, message: `A question can have at most ${MAX_QUESTION_IMAGES} images` });
+            } else if (/^https?:\/\//i.test(image)) {
+              try {
+                new URL(image);
+                images.push(image);
+              } catch {
+                errors.push({ line: lineNum, message: `Invalid image URL: "${image}"` });
+              }
+            } else {
+              localImages.push({ questionIndex, imageIndex: images.length, line: lineNum, path: image });
+              images.push(image);
             }
             break;
           }
@@ -388,6 +432,7 @@ export function parseQuizTxt(input: string): ParseResult {
       title,
       description,
       questions,
+      localImages,
     },
   };
 }
@@ -402,8 +447,7 @@ export function sanitizeFilename(title: string): string {
     .slice(0, 50) || 'quiz';
 }
 
-export function downloadQuizTxt(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

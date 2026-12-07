@@ -41,10 +41,15 @@ export async function duplicateQuizApi(id: string): Promise<Quiz> {
   return response.data.data!;
 }
 
-/** Uploads a question image and returns the reference to store in `imageUrl`. */
-export async function uploadImageApi(file: File): Promise<string> {
+/** Uploads a question image and returns the reference to store in `imageUrls`. */
+export async function uploadImageApi(file: Blob): Promise<string> {
   const response = await apiClient.post<ApiResponse<{ url: string }>>('/uploads', file, {
     headers: { 'Content-Type': file.type || 'application/octet-stream' },
   });
   return response.data.data!.url;
+}
+
+/** Deletes an uploaded image that no question uses; `url` is the value returned by uploadImageApi. */
+export async function deleteUploadedImageApi(url: string): Promise<void> {
+  await apiClient.delete(url.replace(/^\/api/, ''));
 }

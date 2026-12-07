@@ -404,7 +404,7 @@ class GameStateManager {
         id: state.currentQuestion.id,
         text: state.currentQuestion.text,
         description: state.currentQuestion.description,
-        imageUrl: state.currentQuestion.imageUrl,
+        imageUrls: state.currentQuestion.imageUrls,
         questionType: state.currentQuestion.questionType,
         requireAll: state.currentQuestion.requireAll,
         timeLimit: state.currentQuestion.timeLimit,
