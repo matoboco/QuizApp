@@ -4,35 +4,47 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Festive gold
         primary: {
-          50: '#ecfeff',
-          100: '#cffafe',
-          200: '#a5f3fc',
-          300: '#67e8f9',
-          400: '#00f0ff',
-          500: '#00d4e6',
-          600: '#00b8cc',
-          700: '#0e7490',
-          800: '#155e75',
-          900: '#164e63',
-          950: '#083344',
+          50: '#fffbeb',
+          100: '#fef3c7',
+          200: '#fde68a',
+          300: '#fcd34d',
+          400: '#ffd54a',
+          500: '#fbbf24',
+          600: '#d97706',
+          700: '#b45309',
+          800: '#92400e',
+          900: '#78350f',
+          950: '#451a03',
         },
+        // Muted text tones tuned for the red/green festive surfaces
+        gray: {
+          300: '#f5efe6',
+          400: '#e3dccf',
+          500: '#c9c0b0',
+        },
+        red: {
+          300: '#ffd6d6',
+          400: '#ffb3b3',
+        },
+        // Christmas red page, pine green surfaces
         cyber: {
-          dark: '#0a0a1a',
-          surface: '#12122a',
-          card: '#1a1a3e',
-          elevated: '#222255',
+          dark: '#a8182a',
+          surface: '#0e6338',
+          card: '#117443',
+          elevated: '#0b5230',
         },
         neon: {
-          pink: '#ff2d8a',
-          'pink-light': '#ff6eb4',
-          'pink-dark': '#cc1a6e',
+          pink: '#e11d48',
+          'pink-light': '#f43f5e',
+          'pink-dark': '#be123c',
           green: '#39ff14',
           'green-light': '#7aff5c',
           'green-dark': '#2bcc10',
-          purple: '#bf00ff',
-          'purple-light': '#d966ff',
-          'purple-dark': '#9900cc',
+          purple: '#0284c7',
+          'purple-light': '#0ea5e9',
+          'purple-dark': '#0369a1',
           yellow: '#ffe600',
         },
         answer: {
@@ -46,9 +58,9 @@ export default {
           pink: '#ff4081',
         },
         game: {
-          bg: '#0a0a1a',
-          surface: '#12122a',
-          card: '#1a1a3e',
+          bg: '#a8182a',
+          surface: '#0e6338',
+          card: '#117443',
         },
       },
       fontFamily: {
@@ -56,10 +68,10 @@ export default {
         body: ['Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        'neon-cyan': '0 0 15px rgba(0,240,255,0.5), 0 0 30px rgba(0,240,255,0.2)',
-        'neon-pink': '0 0 15px rgba(255,45,138,0.5), 0 0 30px rgba(255,45,138,0.2)',
+        'neon-cyan': '0 0 15px rgba(255,213,74,0.5), 0 0 30px rgba(255,213,74,0.2)',
+        'neon-pink': '0 0 15px rgba(225,29,72,0.5), 0 0 30px rgba(225,29,72,0.25)',
         'neon-green': '0 0 15px rgba(57,255,20,0.5), 0 0 30px rgba(57,255,20,0.2)',
-        'neon-purple': '0 0 15px rgba(191,0,255,0.5), 0 0 30px rgba(191,0,255,0.2)',
+        'neon-purple': '0 0 15px rgba(14,165,233,0.5), 0 0 30px rgba(14,165,233,0.2)',
         'neon-yellow': '0 0 15px rgba(255,230,0,0.5), 0 0 30px rgba(255,230,0,0.2)',
       },
       animation: {
@@ -76,8 +88,13 @@ export default {
         'modal-scale-in': 'modalScaleIn 0.2s ease-out',
         'modal-scale-out': 'modalScaleOut 0.2s ease-in forwards',
         'skeleton-pulse': 'skeletonPulse 1.5s ease-in-out infinite',
+        snowfall: 'snowfall linear infinite',
       },
       keyframes: {
+        snowfall: {
+          '0%': { transform: 'translate3d(0, -10vh, 0)' },
+          '100%': { transform: 'translate3d(var(--snow-drift, 20px), 110vh, 0)' },
+        },
         slideIn: {
           '0%': { transform: 'translateX(-100%)', opacity: '0' },
           '100%': { transform: 'translateX(0)', opacity: '1' },

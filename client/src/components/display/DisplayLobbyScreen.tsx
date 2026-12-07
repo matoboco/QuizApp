@@ -22,7 +22,7 @@ export default function DisplayLobbyScreen({ pin, players }: DisplayLobbyScreenP
                 Game PIN
               </p>
               <div className="bg-white rounded-2xl px-10 py-6 shadow-2xl">
-                <span className="font-display font-black text-6xl sm:text-7xl md:text-8xl tracking-[0.3em] text-game-bg select-all">
+                <span className="font-display font-black text-6xl sm:text-7xl md:text-8xl tracking-[0.3em] text-gray-900 select-all">
                   {pin}
                 </span>
               </div>

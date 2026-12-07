@@ -29,7 +29,7 @@ export default function GameControls({
           variant="primary"
           size="lg"
           onClick={onShowAnswers}
-          className="bg-neon-yellow hover:bg-neon-yellow/80 text-cyber-dark focus:ring-neon-yellow font-display font-bold shadow-neon-yellow"
+          className="bg-neon-yellow hover:bg-neon-yellow/80 text-gray-900 focus:ring-neon-yellow font-display font-bold shadow-neon-yellow"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
@@ -45,7 +45,7 @@ export default function GameControls({
           variant="primary"
           size="lg"
           onClick={onShowResult}
-          className="bg-primary-400 hover:bg-primary-300 text-cyber-dark focus:ring-primary-400 font-display font-bold shadow-neon-cyan"
+          className="bg-primary-400 hover:bg-primary-300 text-gray-900 focus:ring-primary-400 font-display font-bold shadow-neon-cyan"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
             <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" />
@@ -89,7 +89,7 @@ export default function GameControls({
           variant="primary"
           size="lg"
           onClick={onNextQuestion}
-          className="bg-neon-green hover:bg-neon-green-light text-cyber-dark focus:ring-neon-green font-display font-bold shadow-neon-green"
+          className="bg-neon-green hover:bg-neon-green-light text-gray-900 focus:ring-neon-green font-display font-bold shadow-neon-green"
         >
           Next Question
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 ml-2" viewBox="0 0 20 20" fill="currentColor">

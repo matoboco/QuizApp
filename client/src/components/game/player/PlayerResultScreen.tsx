@@ -78,7 +78,7 @@ export default function PlayerResultScreen({
   }, [isCorrect, isPartial, hasPoints, play]);
 
   const bgColor = isCorrect ? 'bg-green-600' : isPartial ? 'bg-yellow-600' : 'bg-red-600';
-  const iconBg = isCorrect ? 'bg-green-400' : isPartial ? 'bg-yellow-400' : 'bg-red-400';
+  const iconBg = isCorrect ? 'bg-green-400' : isPartial ? 'bg-yellow-400' : 'bg-red-500';
 
   return (
     <div

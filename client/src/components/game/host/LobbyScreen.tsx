@@ -45,7 +45,7 @@ export default function LobbyScreen({
                 Game PIN
               </p>
               <div className="bg-white rounded-2xl px-10 py-6 shadow-2xl">
-                <span className="font-display font-black text-6xl sm:text-7xl md:text-8xl tracking-[0.3em] text-game-bg select-all">
+                <span className="font-display font-black text-6xl sm:text-7xl md:text-8xl tracking-[0.3em] text-gray-900 select-all">
                   {pin}
                 </span>
               </div>
@@ -61,7 +61,7 @@ export default function LobbyScreen({
                   value={joinUrl}
                   size={160}
                   bgColor="#ffffff"
-                  fgColor="#0a0a1a"
+                  fgColor="#0f172a"
                   level="M"
                   includeMargin={false}
                 />
@@ -126,7 +126,7 @@ export default function LobbyScreen({
             size="lg"
             disabled={connectedCount < 1}
             onClick={onStart}
-            className="px-12 py-4 text-xl font-display font-bold bg-neon-green hover:bg-neon-green-light text-cyber-dark focus:ring-neon-green shadow-neon-green disabled:bg-gray-600 disabled:text-gray-400 disabled:shadow-none transition-all duration-200"
+            className="px-12 py-4 text-xl font-display font-bold bg-neon-green hover:bg-neon-green-light text-gray-900 focus:ring-neon-green shadow-neon-green disabled:bg-gray-600 disabled:text-gray-400 disabled:shadow-none transition-all duration-200"
           >
             {connectedCount < 1 ? 'Waiting for players...' : `Start Game (${connectedCount} player${connectedCount !== 1 ? 's' : ''})`}
           </Button>

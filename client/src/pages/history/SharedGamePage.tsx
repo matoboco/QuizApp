@@ -60,7 +60,7 @@ export default function SharedGamePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-cyber-dark flex items-center justify-center">
         <LoadingSpinner size="lg" />
       </div>
     );
@@ -68,15 +68,15 @@ export default function SharedGamePage() {
 
   if (error || !game) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-8">
+      <div className="min-h-screen bg-cyber-dark flex items-center justify-center p-8">
         <div className="max-w-md text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Link Invalid</h1>
-          <p className="text-gray-500 mb-6">
+          <h1 className="text-2xl font-bold text-white mb-4">Link Invalid</h1>
+          <p className="text-gray-400 mb-6">
             {error || 'This share link is invalid or has expired.'}
           </p>
           <Link
             to="/play"
-            className="text-indigo-600 hover:text-indigo-700 font-medium"
+            className="text-primary-400 hover:text-primary-300 font-medium"
           >
             Join a game instead
           </Link>
@@ -90,15 +90,15 @@ export default function SharedGamePage() {
   const duration = Math.round((endDate.getTime() - startDate.getTime()) / 1000 / 60);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-cyber-dark">
       <div className="max-w-6xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-6">
-          <div className="inline-block px-3 py-1 bg-indigo-100 text-indigo-700 text-sm font-medium rounded-full mb-3">
+          <div className="inline-block px-3 py-1 bg-primary-500/20 text-primary-300 text-sm font-medium rounded-full mb-3">
             Shared Results
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">{game.quiz.title}</h1>
-          <p className="text-gray-500">
+          <h1 className="text-2xl font-bold text-white">{game.quiz.title}</h1>
+          <p className="text-gray-400">
             {startDate.toLocaleDateString()} at{' '}
             {startDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} &middot;{' '}
             {game.players.length} players &middot; {duration} min
@@ -118,8 +118,8 @@ export default function SharedGamePage() {
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
                 className={`pb-4 text-sm font-medium border-b-2 transition-colors ${
                   activeTab === tab.id
-                    ? 'border-indigo-600 text-indigo-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    ? 'border-primary-400 text-primary-400'
+                    : 'border-transparent text-gray-400 hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -136,8 +136,8 @@ export default function SharedGamePage() {
         {activeTab === 'questions' && (
           <div className="grid md:grid-cols-3 gap-6">
             {/* Question list */}
-            <div className="bg-white rounded-lg shadow p-4">
-              <h3 className="font-medium text-gray-900 mb-4">Questions</h3>
+            <div className="bg-cyber-card rounded-lg shadow p-4">
+              <h3 className="font-medium text-white mb-4">Questions</h3>
               <div className="space-y-2">
                 {game.questions.map((q, idx) => (
                   <button
@@ -145,8 +145,8 @@ export default function SharedGamePage() {
                     onClick={() => setSelectedQuestionIndex(idx)}
                     className={`w-full text-left px-3 py-2 rounded text-sm transition-colors ${
                       selectedQuestionIndex === idx
-                        ? 'bg-indigo-100 text-indigo-700'
-                        : 'hover:bg-gray-100 text-gray-700'
+                        ? 'bg-primary-500/20 text-primary-300'
+                        : 'hover:bg-white/10 text-gray-300'
                     }`}
                   >
                     <span className="font-medium">Q{idx + 1}:</span>{' '}
@@ -161,7 +161,7 @@ export default function SharedGamePage() {
               {selectedQuestionIndex !== null && questionStats ? (
                 <QuestionStatsPanel stats={questionStats} />
               ) : (
-                <div className="bg-white rounded-lg shadow p-8 text-center text-gray-500">
+                <div className="bg-cyber-card rounded-lg shadow p-8 text-center text-gray-400">
                   Select a question to see statistics
                 </div>
               )}
@@ -175,7 +175,7 @@ export default function SharedGamePage() {
 
         {/* Footer */}
         <div className="mt-8 text-center">
-          <Link to="/play" className="text-indigo-600 hover:text-indigo-700 font-medium">
+          <Link to="/play" className="text-primary-400 hover:text-primary-300 font-medium">
             Want to play? Join a game
           </Link>
         </div>

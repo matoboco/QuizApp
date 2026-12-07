@@ -28,7 +28,7 @@ function PodiumPlace({
 
   const colors: Record<number, { gradient: string; bg: string; label: string }> = {
     1: { gradient: 'from-yellow-400 to-yellow-600', bg: 'bg-yellow-400', label: '1st' },
-    2: { gradient: 'from-gray-300 to-gray-400', bg: 'bg-gray-300', label: '2nd' },
+    2: { gradient: 'from-slate-300 to-slate-400', bg: 'bg-slate-300', label: '2nd' },
     3: { gradient: 'from-amber-600 to-amber-800', bg: 'bg-amber-600', label: '3rd' },
   };
 

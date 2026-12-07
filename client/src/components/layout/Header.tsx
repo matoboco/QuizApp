@@ -29,7 +29,7 @@ export default function Header() {
             {user && ['admin', 'superadmin'].includes(user.role) && (
               <Link
                 to="/admin"
-                className="text-sm font-medium text-neon-purple hover:text-neon-purple-light"
+                className="text-sm font-medium text-sky-200 hover:text-sky-200"
               >
                 Admin
               </Link>

@@ -28,7 +28,7 @@ export default function QuestionList({
         </h3>
         <button
           onClick={onAdd}
-          className="p-1.5 rounded-lg bg-primary-500 text-white hover:bg-primary-600 transition-colors"
+          className="p-1.5 rounded-lg bg-primary-500 text-gray-900 hover:bg-primary-400 transition-colors"
           title="Add question"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -58,7 +58,7 @@ export default function QuestionList({
                       validationErrors?.[index]
                         ? 'bg-red-500 text-white'
                         : index === activeIndex
-                          ? 'bg-primary-500 text-white'
+                          ? 'bg-primary-500 text-gray-900'
                           : 'bg-cyber-elevated text-gray-400'
                     )}
                   >

@@ -29,7 +29,7 @@ export default function WaitingScreen({
       <div className="w-20 h-20 rounded-full bg-neon-green flex items-center justify-center mb-6 animate-bounce-in shadow-neon-green">
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          className="h-10 w-10 text-cyber-dark"
+          className="h-10 w-10 text-gray-900"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"

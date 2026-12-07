@@ -139,7 +139,7 @@ export default function PlayerJoinPage() {
             className={cn(
               'w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors',
               step === 'pin'
-                ? 'bg-primary-500 text-white'
+                ? 'bg-primary-500 text-gray-900'
                 : 'bg-green-500 text-white'
             )}
           >
@@ -167,7 +167,7 @@ export default function PlayerJoinPage() {
             className={cn(
               'w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors',
               step === 'nickname'
-                ? 'bg-primary-500 text-white'
+                ? 'bg-primary-500 text-gray-900'
                 : 'bg-white/20 text-white/50'
             )}
           >

@@ -29,7 +29,7 @@ const statusConfig: Record<SaveStatus, { dotColor: string; label: string }> = {
   unsaved: { dotColor: 'bg-yellow-400', label: 'Unsaved changes' },
   saving: { dotColor: 'bg-blue-400', label: 'Saving...' },
   saved: { dotColor: 'bg-green-400', label: 'Saved' },
-  error: { dotColor: 'bg-red-400', label: 'Error saving' },
+  error: { dotColor: 'bg-red-500', label: 'Error saving' },
 };
 
 export default function AutoSaveIndicator(props: AutoSaveIndicatorProps) {

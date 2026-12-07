@@ -9,7 +9,7 @@ export default function CreateQuizFab({ onClick }: CreateQuizFabProps) {
     <button
       onClick={onClick}
       title="Create new quiz"
-      className="fixed bottom-8 right-8 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary-600 text-white shadow-lg transition-all duration-200 hover:bg-primary-700 hover:shadow-xl hover:scale-105 focus:outline-none focus:ring-4 focus:ring-primary-300 active:scale-95"
+      className="fixed bottom-8 right-8 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary-500 text-gray-900 shadow-lg transition-all duration-200 hover:bg-primary-400 hover:shadow-xl hover:scale-105 focus:outline-none focus:ring-4 focus:ring-primary-300 active:scale-95"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

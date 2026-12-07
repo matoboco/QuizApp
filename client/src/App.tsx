@@ -20,10 +20,12 @@ import QuizHistoryPage from '@/pages/history/QuizHistoryPage';
 import GameHistoryPage from '@/pages/history/GameHistoryPage';
 import SharedGamePage from '@/pages/history/SharedGamePage';
 import DisplayPage from '@/pages/display/DisplayPage';
+import Snowfall from '@/components/effects/Snowfall';
 
 function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/+$/, '')}>
+      <Snowfall />
       <ToastProvider>
         <SoundProvider>
         <AuthProvider>

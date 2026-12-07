@@ -18,10 +18,10 @@ export default function AdminLayout() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-8">
-              <NavLink to="/dashboard" className="text-xl font-bold text-neon-purple">
+              <NavLink to="/dashboard" className="text-xl font-bold text-sky-200">
                 {APP_NAME}
               </NavLink>
-              <span className="px-2 py-1 text-xs font-medium bg-neon-purple/20 text-neon-purple-light rounded">
+              <span className="px-2 py-1 text-xs font-medium bg-neon-purple/20 text-sky-200 rounded">
                 Admin Panel
               </span>
             </div>
@@ -35,7 +35,7 @@ export default function AdminLayout() {
                   className={({ isActive }) =>
                     cn(
                       'text-sm font-medium transition-colors',
-                      isActive ? 'text-neon-purple' : 'text-gray-400 hover:text-gray-100'
+                      isActive ? 'text-sky-200' : 'text-gray-400 hover:text-gray-100'
                     )
                   }
                 >

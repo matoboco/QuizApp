@@ -7,7 +7,7 @@ interface RankingChartProps {
 
 // Colors for top players
 const PLAYER_COLORS = [
-  '#00f0ff', // neon cyan
+  '#ffd54a', // gold
   '#ff2d8a', // neon pink
   '#39ff14', // neon green
   '#ffe600', // neon yellow
@@ -78,7 +78,7 @@ export default function RankingChart({ data }: RankingChartProps) {
               y1={yScale(i + 1)}
               x2={width - padding.right}
               y2={yScale(i + 1)}
-              stroke="rgba(0,240,255,0.1)"
+              stroke="rgba(255,255,255,0.15)"
               strokeWidth="1"
             />
           ))}

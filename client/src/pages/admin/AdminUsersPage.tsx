@@ -127,7 +127,7 @@ function UserActionsDropdown({
 function RoleBadge({ role }: { role: string }) {
   const styles = {
     superadmin: 'bg-primary-500/20 text-primary-300',
-    admin: 'bg-neon-purple/20 text-neon-purple-light',
+    admin: 'bg-neon-purple/20 text-sky-200',
     user: 'bg-gray-500/20 text-gray-400',
   };
 
