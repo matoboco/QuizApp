@@ -1,5 +1,5 @@
 import type { Question, Answer, QuestionType } from '@shared/types/quiz';
-import { DEFAULT_TOLERANCE } from '@shared/types/quiz';
+import { DEFAULT_TOLERANCE, MAX_QUESTION_IMAGES, hasHint, effectiveHintDelay } from '@shared/types/quiz';
 import AnswerEditor from './AnswerEditor';
 import TimeLimitSlider from './TimeLimitSlider';
 import QuestionTypeSelector from './QuestionTypeSelector';
@@ -35,6 +35,8 @@ export default function QuestionEditor({
   const isOrdering = question.questionType === 'ordering';
   const isMultiSelect = question.questionType === 'multi-select';
   const isNumberGuess = question.questionType === 'number-guess';
+  const imageUrls = question.imageUrls ?? [];
+  const hintImageUrls = question.hintImageUrls ?? [];
 
   return (
     <div className="space-y-6">
@@ -77,9 +79,58 @@ export default function QuestionEditor({
 
       <QuestionImageField
         key={question.id}
-        imageUrls={question.imageUrls ?? []}
-        onChange={(imageUrls) => onChange({ imageUrls: imageUrls.length > 0 ? imageUrls : undefined })}
+        label={`Images (optional, up to ${MAX_QUESTION_IMAGES} including hint images)`}
+        imageUrls={imageUrls}
+        maxImages={MAX_QUESTION_IMAGES - hintImageUrls.length}
+        onChange={(urls) => onChange({ imageUrls: urls.length > 0 ? urls : undefined })}
       />
+
+      {/* Hint (optional) */}
+      <div className="rounded-lg border border-primary-500/20 p-4 space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-300 mb-1">
+            Hint (optional)
+          </label>
+          <input
+            type="text"
+            value={question.hintText || ''}
+            onChange={(e) => onChange({ hintText: e.target.value || undefined })}
+            placeholder="Shown to everyone partway through the question"
+            maxLength={300}
+            className="input"
+          />
+          <p className="mt-1 text-xs text-gray-400">
+            A hint can be text, extra images, or both. It appears after the delay below; hint images are added to the question's images.
+          </p>
+        </div>
+
+        <QuestionImageField
+          key={`${question.id}-hint`}
+          label="Hint images"
+          imageUrls={hintImageUrls}
+          maxImages={MAX_QUESTION_IMAGES - imageUrls.length}
+          onChange={(urls) => onChange({ hintImageUrls: urls.length > 0 ? urls : undefined })}
+          previewUrls={[...imageUrls, ...hintImageUrls]}
+          previewLabel="Layout after the hint is shown"
+        />
+
+        {hasHint(question) && (
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-1">
+              Show hint after (seconds)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={question.timeLimit - 1}
+              value={question.hintDelay ?? ''}
+              onChange={(e) => onChange({ hintDelay: e.target.value === '' ? undefined : Number(e.target.value) })}
+              placeholder={`${effectiveHintDelay({ timeLimit: question.timeLimit })} (half of the time limit)`}
+              className="input max-w-xs"
+            />
+          </div>
+        )}
+      </div>
 
       {/* Time Limit and Points */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -1,13 +1,14 @@
 import type { Quiz, CreateQuestionInput, CreateAnswerInput, QuestionType } from '@shared/types/quiz';
-import { DEFAULT_TIME_LIMIT, DEFAULT_POINTS, MAX_QUESTION_IMAGES } from '@shared/types/quiz';
+import { DEFAULT_TIME_LIMIT, DEFAULT_POINTS, MAX_QUESTION_IMAGES, hasHint } from '@shared/types/quiz';
 
 // ── Types ──────────────────────────────────────────────────────────────
 
 /** An `image:` line that points to a file instead of an http(s) URL. */
 export interface LocalImageRef {
   questionIndex: number;
-  /** Position within the question's `imageUrls`. */
+  /** Position within the question's `imageUrls` (or `hintImageUrls` when `hint` is set). */
   imageIndex: number;
+  hint: boolean;
   line: number;
   path: string;
 }
@@ -17,7 +18,7 @@ export interface ParsedQuiz {
   description?: string;
   questions: CreateQuestionInput[];
   /**
-   * Entries of `imageUrls` that are still file paths relative to the quiz text
+   * Entries of `imageUrls` / `hintImageUrls` that are still file paths relative to the quiz text
    * file. They must be resolved (see quizArchive.ts) before the quiz is saved.
    */
   localImages: LocalImageRef[];
@@ -59,6 +60,18 @@ export function serializeQuizTxt(quiz: Quiz, imagePaths?: Map<string, string | n
       if (image) {
         lines.push(`image: ${image}`);
       }
+    }
+    if (q.hintText) {
+      lines.push(`hint: ${q.hintText}`);
+    }
+    for (const url of q.hintImageUrls ?? []) {
+      const image = imagePaths?.has(url) ? imagePaths.get(url) : url;
+      if (image) {
+        lines.push(`hint-image: ${image}`);
+      }
+    }
+    if (hasHint(q) && q.hintDelay !== undefined) {
+      lines.push(`hint-after: ${q.hintDelay}`);
     }
     lines.push(`type: ${q.questionType}`);
     if (q.timeLimit !== DEFAULT_TIME_LIMIT) {
@@ -126,6 +139,13 @@ export function parseQuizTxt(input: string): ParseResult {
 
     const qType = (currentQuestion.questionType ?? 'multiple-choice') as QuestionType;
 
+    if (
+      currentQuestion.hintDelay !== undefined &&
+      currentQuestion.hintDelay >= (currentQuestion.timeLimit ?? DEFAULT_TIME_LIMIT)
+    ) {
+      errors.push({ line: lineNum, message: `Question "${currentQuestion.text}": hint-after must be shorter than the time limit` });
+    }
+
     // Post-parse validation
     if (qType === 'number-guess') {
       if (currentQuestion.correctNumber === undefined) {
@@ -171,6 +191,9 @@ export function parseQuizTxt(input: string): ParseResult {
       text: currentQuestion.text!,
       description: currentQuestion.description,
       imageUrls: currentQuestion.imageUrls,
+      hintText: currentQuestion.hintText,
+      hintImageUrls: currentQuestion.hintImageUrls,
+      hintDelay: hasHint(currentQuestion) ? currentQuestion.hintDelay : undefined,
       questionType: qType,
       timeLimit: currentQuestion.timeLimit ?? DEFAULT_TIME_LIMIT,
       points: currentQuestion.points ?? DEFAULT_POINTS,
@@ -256,7 +279,7 @@ export function parseQuizTxt(input: string): ParseResult {
 
     // Meta lines (type:, image:, time:, points:, requireAll:, answer:, tolerance:)
     if (state === State.QUESTION_META || state === State.ANSWERS) {
-      const metaMatch = trimmed.match(/^(type|image|time|points|requireAll|answer|tolerance)\s*:\s*(.+)$/);
+      const metaMatch = trimmed.match(/^(type|image|hint|hint-image|hint-after|time|points|requireAll|answer|tolerance)\s*:\s*(.+)$/);
       if (metaMatch && state === State.QUESTION_META) {
         const [, key, value] = metaMatch;
         if (!currentQuestion) {
@@ -274,11 +297,16 @@ export function parseQuizTxt(input: string): ParseResult {
             }
             break;
           }
-          case 'image': {
+          case 'image':
+          case 'hint-image': {
             const image = value.trim();
-            const images = currentQuestion.imageUrls ?? (currentQuestion.imageUrls = []);
-            if (images.length >= MAX_QUESTION_IMAGES) {
-              errors.push({ line: lineNum, message: `A question can have at most ${MAX_QUESTION_IMAGES} images` });
+            const isHint = key === 'hint-image';
+            const images = isHint
+              ? (currentQuestion.hintImageUrls ?? (currentQuestion.hintImageUrls = []))
+              : (currentQuestion.imageUrls ?? (currentQuestion.imageUrls = []));
+            const total = (currentQuestion.imageUrls?.length ?? 0) + (currentQuestion.hintImageUrls?.length ?? 0);
+            if (total >= MAX_QUESTION_IMAGES) {
+              errors.push({ line: lineNum, message: `A question can have at most ${MAX_QUESTION_IMAGES} images including hint images` });
             } else if (/^https?:\/\//i.test(image)) {
               try {
                 new URL(image);
@@ -287,8 +315,21 @@ export function parseQuizTxt(input: string): ParseResult {
                 errors.push({ line: lineNum, message: `Invalid image URL: "${image}"` });
               }
             } else {
-              localImages.push({ questionIndex, imageIndex: images.length, line: lineNum, path: image });
+              localImages.push({ questionIndex, imageIndex: images.length, hint: isHint, line: lineNum, path: image });
               images.push(image);
+            }
+            break;
+          }
+          case 'hint': {
+            currentQuestion.hintText = value.trim();
+            break;
+          }
+          case 'hint-after': {
+            const n = parseInt(value.trim(), 10);
+            if (isNaN(n) || n < 1) {
+              errors.push({ line: lineNum, message: `Invalid hint-after: "${value.trim()}" (seconds, at least 1)` });
+            } else {
+              currentQuestion.hintDelay = n;
             }
             break;
           }

@@ -10,6 +10,7 @@ import StreakIndicator from '@/components/game/player/StreakIndicator';
 import SoundToggle from '@/components/ui/SoundToggle';
 import { cn } from '@/lib/utils';
 import QuestionImages from '@/components/game/common/QuestionImages';
+import HintBanner from '@/components/game/common/HintBanner';
 
 function ReconnectingOverlay() {
   return (
@@ -312,6 +313,9 @@ export default function PlayerGamePage() {
 
   const { status, player, currentQuestion, hasAnswered, finalRank, leaderboard } = playerState;
 
+  // Hint images arrive later and are appended to the question's own images
+  const questionImageUrls = [...(currentQuestion?.imageUrls ?? []), ...(currentQuestion?.hintImageUrls ?? [])];
+
   // Find player rank from leaderboard
   const currentRank = leaderboard?.find((e) => e.playerId === player.id)?.rank;
 
@@ -360,8 +364,11 @@ export default function PlayerGamePage() {
                     {currentQuestion.description}
                   </p>
                 )}
-                {currentQuestion.imageUrls && currentQuestion.imageUrls.length > 0 && (
-                  <QuestionImages urls={currentQuestion.imageUrls} maxHeight="clamp(9rem, 28vh, 18rem)" className="mt-3" />
+                {currentQuestion.hintText && (
+                  <HintBanner text={currentQuestion.hintText} className="mt-2 text-sm md:text-base" />
+                )}
+                {questionImageUrls.length > 0 && (
+                  <QuestionImages urls={questionImageUrls} maxHeight="clamp(9rem, 28vh, 18rem)" className="mt-3" />
                 )}
               </div>
             )}

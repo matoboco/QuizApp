@@ -73,19 +73,26 @@ uploadRouter.get('/:id', async (req: Request, res: Response, next: NextFunction)
       throw new NotFoundError('Image not found');
     }
     for (const [ext, mime] of Object.entries(UPLOAD_MIME_BY_EXT)) {
-      const filePath = path.join(config.uploadDir, `${id}.${ext}`);
+      const filePath = path.resolve(config.uploadDir, `${id}.${ext}`);
       try {
-        const data = await fs.promises.readFile(filePath);
-        res.set({
-          'Content-Type': mime,
-          'Cache-Control': 'public, max-age=31536000, immutable',
-          'X-Content-Type-Options': 'nosniff',
-        });
-        res.send(data);
-        return;
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+        await fs.promises.access(filePath);
+      } catch {
+        continue;
       }
+      // Streamed from disk (not buffered in memory): many players fetch the
+      // same image at the same moment. Files never change, so cache forever.
+      res.sendFile(
+        filePath,
+        {
+          maxAge: '1y',
+          immutable: true,
+          headers: { 'Content-Type': mime, 'X-Content-Type-Options': 'nosniff' },
+        },
+        (err) => {
+          if (err && !res.headersSent) next(err);
+        },
+      );
+      return;
     }
     throw new NotFoundError('Image not found');
   } catch (err) {

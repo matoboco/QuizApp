@@ -2,19 +2,34 @@ import { useRef, useState } from 'react';
 import axios from 'axios';
 import { MAX_QUESTION_IMAGES } from '@shared/types/quiz';
 import { uploadImageApi } from '@/api/quiz.api';
+import { optimizeImage } from '@/lib/imageOptimize';
 import { resolveImageUrl } from '@/lib/utils';
 import QuestionImages from '@/components/game/common/QuestionImages';
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+// Limit for the original file; photos are shrunk before upload (the server accepts up to 5 MB).
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
 interface QuestionImageFieldProps {
+  label: string;
   imageUrls: string[];
+  /** How many images this field may hold (the question's limit minus images used elsewhere). */
+  maxImages: number;
   onChange: (imageUrls: string[]) => void;
+  /** Images to show in the layout preview (defaults to this field's images). */
+  previewUrls?: string[];
+  previewLabel?: string;
 }
 
-/** Question images (up to four): upload files from the device or add external URLs. */
-export default function QuestionImageField({ imageUrls, onChange }: QuestionImageFieldProps) {
+/** A list of question images: upload files from the device or add external URLs. */
+export default function QuestionImageField({
+  label,
+  imageUrls,
+  maxImages,
+  onChange,
+  previewUrls = imageUrls,
+  previewLabel = 'Preview of the in-game layout',
+}: QuestionImageFieldProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [urlInput, setUrlInput] = useState('');
   const [isUploading, setIsUploading] = useState(false);
@@ -24,7 +39,7 @@ export default function QuestionImageField({ imageUrls, onChange }: QuestionImag
   const latestUrls = useRef(imageUrls);
   latestUrls.current = imageUrls;
 
-  const freeSlots = MAX_QUESTION_IMAGES - imageUrls.length;
+  const freeSlots = maxImages - imageUrls.length;
 
   const handleFiles = async (selected: File[]) => {
     if (selected.length === 0) return;
@@ -33,7 +48,7 @@ export default function QuestionImageField({ imageUrls, onChange }: QuestionImag
     const files = selected.slice(0, freeSlots);
     const problems: string[] = [];
     if (selected.length > files.length) {
-      problems.push(`Only ${MAX_QUESTION_IMAGES} images per question are allowed; the extra files were skipped.`);
+      problems.push(`Only ${MAX_QUESTION_IMAGES} images per question are allowed (including hint images); the extra files were skipped.`);
     }
 
     setIsUploading(true);
@@ -44,11 +59,11 @@ export default function QuestionImageField({ imageUrls, onChange }: QuestionImag
         continue;
       }
       if (file.size > MAX_IMAGE_BYTES) {
-        problems.push(`${file.name}: too large (max 5 MB).`);
+        problems.push(`${file.name}: too large (max 25 MB).`);
         continue;
       }
       try {
-        uploaded.push(await uploadImageApi(file));
+        uploaded.push(await uploadImageApi(await optimizeImage(file)));
       } catch (err) {
         const message = axios.isAxiosError(err) ? err.response?.data?.error : undefined;
         problems.push(`${file.name}: ${message || 'upload failed'}`);
@@ -57,7 +72,7 @@ export default function QuestionImageField({ imageUrls, onChange }: QuestionImag
     setIsUploading(false);
 
     if (uploaded.length > 0) {
-      onChange([...latestUrls.current, ...uploaded].slice(0, MAX_QUESTION_IMAGES));
+      onChange([...latestUrls.current, ...uploaded].slice(0, maxImages));
     }
     if (problems.length > 0) {
       setError(problems.join(' '));
@@ -86,7 +101,7 @@ export default function QuestionImageField({ imageUrls, onChange }: QuestionImag
   return (
     <div>
       <label className="block text-sm font-medium text-gray-300 mb-1">
-        Images (optional, up to {MAX_QUESTION_IMAGES})
+        {label}
       </label>
 
       {imageUrls.length > 0 && (
@@ -177,14 +192,16 @@ export default function QuestionImageField({ imageUrls, onChange }: QuestionImag
         </div>
       )}
       <p className="mt-1 text-xs text-gray-400">
-        PNG, JPEG, GIF or WebP up to 5 MB each. Images are cropped around their centre to fit the layout.
+        {freeSlots > 0
+          ? 'PNG, JPEG, GIF or WebP. Large photos are shrunk before upload; images are cropped around their centre to fit the layout.'
+          : `The question already has ${MAX_QUESTION_IMAGES} images (question and hint together).`}
       </p>
       {error && <p className="mt-1 text-sm text-red-400">{error}</p>}
 
       {imageUrls.length > 0 && (
         <div className="mt-3">
-          <p className="mb-1 text-xs text-gray-400">Preview of the in-game layout</p>
-          <QuestionImages urls={imageUrls} maxHeight="14rem" />
+          <p className="mb-1 text-xs text-gray-400">{previewLabel}</p>
+          <QuestionImages urls={previewUrls} maxHeight="14rem" />
         </div>
       )}
     </div>

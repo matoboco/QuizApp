@@ -10,6 +10,7 @@ import type {
   GameStatus,
 } from '@shared/types/game';
 import type { ScoreBreakdown } from '@shared/types/scoring';
+import { preloadImages } from '@/components/game/common/QuestionImages';
 import { AUTH_TOKEN_KEY } from '@/lib/constants';
 
 // ---------------------------------------------------------------------------
@@ -179,6 +180,7 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
     socket.on('game:finished', onFinished);
     socket.on('error', onError);
     socket.on('display:count-update', onDisplayCountUpdate);
+    socket.on('game:preload-images', preloadImages);
 
     return () => {
       socket.off('game:state-update', onStateUpdate);
@@ -191,6 +193,7 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
       socket.off('game:finished', onFinished);
       socket.off('error', onError);
       socket.off('display:count-update', onDisplayCountUpdate);
+      socket.off('game:preload-images', preloadImages);
     };
   }, [socket]);
 
@@ -397,6 +400,16 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
       });
     };
 
+    const onHint = (data: { questionId: string; text?: string; imageUrls?: string[] }) => {
+      setPlayerState((prev) => {
+        if (!prev?.currentQuestion || prev.currentQuestion.id !== data.questionId) return prev;
+        return {
+          ...prev,
+          currentQuestion: { ...prev.currentQuestion, hintText: data.text, hintImageUrls: data.imageUrls },
+        };
+      });
+    };
+
     const onGameStatus = (status: GameStatus) => {
       setPlayerState((prev) => {
         if (!prev) return prev;
@@ -447,6 +460,7 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
 
     socket.on('player:state-update', onStateUpdate);
     socket.on('player:question', onQuestion);
+    socket.on('player:hint', onHint);
     socket.on('player:answer-result', onAnswerResult);
     socket.on('player:game-status', onGameStatus);
     socket.on('player:kicked', onKicked);
@@ -454,10 +468,12 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
     socket.on('error', onError);
     socket.on('game:countdown', onCountdown);
     socket.on('game:time-up', onTimeUp);
+    socket.on('game:preload-images', preloadImages);
 
     return () => {
       socket.off('player:state-update', onStateUpdate);
       socket.off('player:question', onQuestion);
+      socket.off('player:hint', onHint);
       socket.off('player:answer-result', onAnswerResult);
       socket.off('player:game-status', onGameStatus);
       socket.off('player:kicked', onKicked);
@@ -465,6 +481,7 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
       socket.off('error', onError);
       socket.off('game:countdown', onCountdown);
       socket.off('game:time-up', onTimeUp);
+      socket.off('game:preload-images', preloadImages);
     };
   }, [socket]);
 

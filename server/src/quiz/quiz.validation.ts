@@ -19,6 +19,17 @@ export const answerInputSchema = z.object({
   orderIndex: z.number().int().min(0),
 });
 
+// Each image is either an external URL or the path of an image uploaded via /api/uploads
+const imageUrlsSchema = z
+  .array(
+    z
+      .string()
+      .url('Invalid image URL')
+      .or(z.string().regex(/^\/api\/uploads\/[0-9a-f]{32}$/, 'Invalid image URL')),
+  )
+  .max(MAX_QUESTION_IMAGES, `A question can have at most ${MAX_QUESTION_IMAGES} images`)
+  .optional();
+
 export const questionInputSchema = z.object({
   id: z.string().optional(),
   text: z
@@ -29,16 +40,11 @@ export const questionInputSchema = z.object({
     .max(500, 'Description must be at most 500 characters')
     .optional()
     .or(z.literal('')),
-  // Each image is either an external URL or the path of an image uploaded via /api/uploads
-  imageUrls: z
-    .array(
-      z
-        .string()
-        .url('Invalid image URL')
-        .or(z.string().regex(/^\/api\/uploads\/[0-9a-f]{32}$/, 'Invalid image URL')),
-    )
-    .max(MAX_QUESTION_IMAGES, `A question can have at most ${MAX_QUESTION_IMAGES} images`)
-    .optional(),
+  imageUrls: imageUrlsSchema,
+  // Optional hint revealed `hintDelay` seconds into the question (default: half the time limit)
+  hintText: z.string().max(300, 'Hint must be at most 300 characters').optional().or(z.literal('')),
+  hintImageUrls: imageUrlsSchema,
+  hintDelay: z.number().int().min(1, 'Hint delay must be at least 1 second').optional(),
   questionType: z.enum(QUESTION_TYPES as [QuestionType, ...QuestionType[]]).default('multiple-choice'),
   requireAll: z.boolean().default(false),
   timeLimit: z
@@ -59,6 +65,16 @@ export const questionInputSchema = z.object({
   tolerance: z.number().positive('Tolerance must be positive').optional(),
 }).superRefine((data, ctx) => {
   const { questionType, answers } = data;
+
+  if ((data.imageUrls?.length ?? 0) + (data.hintImageUrls?.length ?? 0) > MAX_QUESTION_IMAGES) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `A question can have at most ${MAX_QUESTION_IMAGES} images including hint images`,
+    });
+  }
+  if (data.hintDelay !== undefined && data.hintDelay >= data.timeLimit) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Hint delay must be shorter than the time limit' });
+  }
 
   if (questionType === 'number-guess') {
     if (data.correctNumber === undefined || data.correctNumber === null) {

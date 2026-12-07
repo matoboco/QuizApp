@@ -7,6 +7,7 @@ import type {
   SocketData,
   LeaderboardEntry,
 } from '@shared/types';
+import { hasHint, effectiveHintDelay } from '@shared/types';
 import { gameStateManager } from './game-state.manager';
 import {
   gameRepository,
@@ -38,6 +39,12 @@ function playerIndividualRoom(playerId: string): string {
 class GameEngine {
   private io!: TypedServer;
   private questionTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
+  // The single pending automatic phase change per session (e.g. "show results in 3 s")
+  // Pending hint reveal for the question being asked
+  private hintTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
+  private advanceTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
+  // Sessions whose start is in progress (guards against a double "Start")
+  private startingSessions: Set<string> = new Set();
 
   /**
    * Initialize the engine with the Socket.IO server instance.
@@ -78,11 +85,25 @@ class GameEngine {
    * update DB status, and emit state to host.
    */
   async startGame(sessionId: string): Promise<void> {
+    // A game starts once: ignore repeated requests (double click, second tab).
+    if (this.startingSessions.has(sessionId)) return;
+    this.startingSessions.add(sessionId);
+    try {
+      await this.startGameOnce(sessionId);
+    } finally {
+      this.startingSessions.delete(sessionId);
+    }
+  }
+
+  private async startGameOnce(sessionId: string): Promise<void> {
     const session = await gameRepository.findById(sessionId);
     if (!session) {
       this.emitError(hostRoom(sessionId), 'Game session not found');
       return;
     }
+
+    const currentStatus = gameStateManager.getStatus(sessionId) ?? session.status;
+    if (currentStatus !== 'lobby') return;
 
     const quiz = await quizRepository.findById(session.quizId);
     if (!quiz) {
@@ -122,9 +143,10 @@ class GameEngine {
     this.io.to(playerRoom(sessionId)).emit('player:game-status', 'starting');
 
     // Auto-advance to the first question after a brief "Get Ready" delay
-    setTimeout(() => {
-      this.nextQuestion(sessionId);
-    }, 3000);
+    // Let clients fetch the first question's images during "Get Ready"
+    this.emitPreload(sessionId, 0);
+
+    this.scheduleAdvance(sessionId, 3000, () => this.nextQuestion(sessionId));
   }
 
   /**
@@ -133,7 +155,12 @@ class GameEngine {
    * and starts the countdown timer.
    */
   async nextQuestion(sessionId: string): Promise<void> {
-    // Clear any existing timer for this session
+    // Only valid after "Get Ready" or a leaderboard; a repeated request
+    // (double click) would otherwise skip a question.
+    const status = gameStateManager.getStatus(sessionId);
+    if (status !== 'starting' && status !== 'leaderboard') return;
+
+    this.clearAdvance(sessionId);
     this.clearTimer(sessionId);
 
     const questionIndex = gameStateManager.advanceToQuestion(sessionId);
@@ -177,6 +204,15 @@ class GameEngine {
 
     // Start countdown timer
     this.startCountdown(sessionId, question.timeLimit);
+
+    // The hint is sent to players only when its time comes, so it cannot be read early
+    if (hasHint(question)) {
+      const timer = setTimeout(() => {
+        this.hintTimers.delete(sessionId);
+        this.revealHint(sessionId, question.id);
+      }, effectiveHintDelay(question) * 1000);
+      this.hintTimers.set(sessionId, timer);
+    }
   }
 
   /**
@@ -251,18 +287,50 @@ class GameEngine {
 
     // Check if all connected players have answered
     if (gameStateManager.hasAllPlayersAnswered(sessionId)) {
-      // Clear the timer since everyone answered
-      this.clearTimer(sessionId);
-
-      // Emit time-up to signal that the question phase is over
-      this.io.to(hostRoom(sessionId)).emit('game:time-up');
-      this.io.to(playerRoom(sessionId)).emit('game:time-up');
-
-      // Auto-advance to answers phase after a brief pause
-      setTimeout(() => {
-        this.showAnswers(sessionId);
-      }, 1500);
+      this.finishQuestion(sessionId);
     }
+  }
+
+  /**
+   * Tell clients which images the question at `index` will need, so they are
+   * already downloaded when its countdown starts. Hint images are left out:
+   * players must not be able to see them early.
+   */
+  private emitPreload(sessionId: string, index: number): void {
+    const urls = gameStateManager.getQuestionImageUrls(sessionId, index);
+    if (urls.length === 0) return;
+    this.io.to(hostRoom(sessionId)).emit('game:preload-images', urls);
+    this.io.to(playerRoom(sessionId)).emit('game:preload-images', urls);
+  }
+
+  /**
+   * Show the current question's hint to players, host and displays.
+   */
+  private revealHint(sessionId: string, questionId: string): void {
+    const question = gameStateManager.revealHint(sessionId, questionId);
+    if (!question) return;
+
+    this.io.to(playerRoom(sessionId)).emit('player:hint', {
+      questionId: question.id,
+      text: question.hintText,
+      imageUrls: question.hintImageUrls,
+    });
+
+    const state = gameStateManager.getGameState(sessionId);
+    if (state) {
+      this.io.to(hostRoom(sessionId)).emit('game:state-update', state);
+    }
+  }
+
+  /**
+   * The question is over (time ran out or everyone answered): stop the
+   * countdown, tell everybody, and move to the answers phase after a brief pause.
+   */
+  private finishQuestion(sessionId: string): void {
+    this.clearTimer(sessionId);
+    this.io.to(hostRoom(sessionId)).emit('game:time-up');
+    this.io.to(playerRoom(sessionId)).emit('game:time-up');
+    this.scheduleAdvance(sessionId, 1500, () => this.showAnswers(sessionId));
   }
 
   /**
@@ -270,13 +338,28 @@ class GameEngine {
    * Auto-advances to result phase after 3 seconds.
    */
   async showAnswers(sessionId: string): Promise<void> {
+    if (gameStateManager.getStatus(sessionId) !== 'question') return;
+
+    // The question may be ended by hand while the countdown is still running:
+    // stop it, or it would fire "time up" in the middle of a later phase.
+    this.clearAdvance(sessionId);
+    this.clearTimer(sessionId);
+
+    // Leave the question phase before anything asynchronous happens, so a
+    // second request or a late answer cannot slip in.
+    gameStateManager.setStatus(sessionId, 'answers');
+
     // Reset streak for players who didn't answer in time
     gameStateManager.resetStreaksForUnanswered(sessionId);
 
-    // Batch flush: write all answers and player scores to DB in one go
-    await this.flushCurrentQuestionToDB(sessionId);
+    // Batch flush: write all answers and player scores to DB in one go.
+    // A failed write must not freeze the game for everybody.
+    try {
+      await this.flushCurrentQuestionToDB(sessionId);
+    } catch (err) {
+      console.error(`[game-engine] Failed to persist answers for session ${sessionId}:`, err);
+    }
 
-    gameStateManager.setStatus(sessionId, 'answers');
     await gameRepository.updateStatus(sessionId, 'answers');
 
     const state = gameStateManager.getGameState(sessionId);
@@ -288,12 +371,7 @@ class GameEngine {
     this.io.to(playerRoom(sessionId)).emit('player:game-status', 'answers');
 
     // Auto-advance to result phase
-    setTimeout(() => {
-      const s = gameStateManager.getGameState(sessionId);
-      if (s?.session.status === 'answers') {
-        this.showResult(sessionId);
-      }
-    }, 3000);
+    this.scheduleAdvance(sessionId, 3000, () => this.showResult(sessionId));
   }
 
   /**
@@ -301,6 +379,9 @@ class GameEngine {
    * Auto-advances to leaderboard phase after 5 seconds.
    */
   async showResult(sessionId: string): Promise<void> {
+    if (gameStateManager.getStatus(sessionId) !== 'answers') return;
+    this.clearAdvance(sessionId);
+
     gameStateManager.setStatus(sessionId, 'result');
     await gameRepository.updateStatus(sessionId, 'result');
 
@@ -317,12 +398,7 @@ class GameEngine {
     this.io.to(playerRoom(sessionId)).emit('player:game-status', 'result');
 
     // Auto-advance to leaderboard phase
-    setTimeout(() => {
-      const s = gameStateManager.getGameState(sessionId);
-      if (s?.session.status === 'result') {
-        this.showLeaderboard(sessionId);
-      }
-    }, 5000);
+    this.scheduleAdvance(sessionId, 5000, () => this.showLeaderboard(sessionId));
   }
 
   /**
@@ -330,6 +406,9 @@ class GameEngine {
    * Auto-advances to next question (or ends game) after 5 seconds.
    */
   async showLeaderboard(sessionId: string): Promise<void> {
+    if (gameStateManager.getStatus(sessionId) !== 'result') return;
+    this.clearAdvance(sessionId);
+
     gameStateManager.setStatus(sessionId, 'leaderboard');
     await gameRepository.updateStatus(sessionId, 'leaderboard');
 
@@ -346,20 +425,22 @@ class GameEngine {
     // Send individual player state updates so each player sees their own rank
     this.emitPlayerStates(sessionId);
 
+    // Let clients fetch the next question's images while the leaderboard is up
+    if (state) {
+      this.emitPreload(sessionId, state.session.currentQuestionIndex + 1);
+    }
+
     // Auto-advance to next question or end game
-    setTimeout(() => {
+    this.scheduleAdvance(sessionId, 5000, async () => {
       const s = gameStateManager.getGameState(sessionId);
-      if (s?.session.status === 'leaderboard') {
-        // Check if there are more questions
-        const isLastQuestion =
-          s.session.currentQuestionIndex >= s.totalQuestions - 1;
-        if (isLastQuestion) {
-          this.endGame(sessionId);
-        } else {
-          this.nextQuestion(sessionId);
-        }
+      if (!s) return;
+      const isLastQuestion = s.session.currentQuestionIndex >= s.totalQuestions - 1;
+      if (isLastQuestion) {
+        await this.endGame(sessionId);
+      } else {
+        await this.nextQuestion(sessionId);
       }
-    }, 5000);
+    });
   }
 
   /**
@@ -367,6 +448,10 @@ class GameEngine {
    * emit final results, and schedule cleanup.
    */
   async endGame(sessionId: string): Promise<void> {
+    const status = gameStateManager.getStatus(sessionId);
+    if (!status || status === 'finished') return;
+
+    this.clearAdvance(sessionId);
     this.clearTimer(sessionId);
 
     gameStateManager.setStatus(sessionId, 'finished');
@@ -382,7 +467,11 @@ class GameEngine {
     const leaderboard = gameStateManager.getLeaderboard(sessionId);
 
     // Batch flush: persist any remaining pending answers and final scores to DB
-    await this.flushCurrentQuestionToDB(sessionId);
+    try {
+      await this.flushCurrentQuestionToDB(sessionId);
+    } catch (err) {
+      console.error(`[game-engine] Failed to persist final scores for session ${sessionId}:`, err);
+    }
 
     // Emit final state to host
     const state = gameStateManager.getGameState(sessionId);
@@ -422,6 +511,11 @@ class GameEngine {
     const state = gameStateManager.getGameState(sessionId);
     if (state) {
       this.io.to(hostRoom(sessionId)).emit('game:state-update', state);
+    }
+
+    // The kicked player may have been the only one still thinking.
+    if (state?.session.status === 'question' && gameStateManager.hasAllPlayersAnswered(sessionId)) {
+      this.finishQuestion(sessionId);
     }
   }
 
@@ -497,14 +591,7 @@ class GameEngine {
     const tick = () => {
       if (remaining <= 0) {
         // Time is up
-        this.clearTimer(sessionId);
-        this.io.to(hostRoom(sessionId)).emit('game:time-up');
-        this.io.to(playerRoom(sessionId)).emit('game:time-up');
-
-        // Auto-advance to answers phase after a brief pause
-        setTimeout(() => {
-          this.showAnswers(sessionId);
-        }, 1500);
+        this.finishQuestion(sessionId);
         return;
       }
 
@@ -528,6 +615,36 @@ class GameEngine {
     if (timer) {
       clearTimeout(timer);
       this.questionTimers.delete(sessionId);
+    }
+    // A hint that has not been shown yet is no longer needed either
+    const hintTimer = this.hintTimers.get(sessionId);
+    if (hintTimer) {
+      clearTimeout(hintTimer);
+      this.hintTimers.delete(sessionId);
+    }
+  }
+
+  /**
+   * Schedule the next automatic phase change, replacing any pending one.
+   * Each phase method checks the status itself, so a change that the host
+   * already made by hand is simply skipped.
+   */
+  private scheduleAdvance(sessionId: string, delayMs: number, action: () => Promise<void>): void {
+    this.clearAdvance(sessionId);
+    const timer = setTimeout(() => {
+      this.advanceTimers.delete(sessionId);
+      action().catch((err) => {
+        console.error(`[game-engine] Automatic phase change failed for session ${sessionId}:`, err);
+      });
+    }, delayMs);
+    this.advanceTimers.set(sessionId, timer);
+  }
+
+  private clearAdvance(sessionId: string): void {
+    const timer = this.advanceTimers.get(sessionId);
+    if (timer) {
+      clearTimeout(timer);
+      this.advanceTimers.delete(sessionId);
     }
   }
 

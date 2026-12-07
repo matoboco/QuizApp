@@ -53,6 +53,7 @@ export default function GamePresentation({
             totalQuestions={totalQuestions}
             timeLimit={currentQuestion.timeLimit}
             questionStartedAt={questionStartedAt || Date.now()}
+            hintRevealed={gameState.hintRevealed}
           />
         );
 

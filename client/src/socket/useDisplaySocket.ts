@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSocket } from './useSocket';
 import type { AppSocket } from './socket';
+import { preloadImages } from '@/components/game/common/QuestionImages';
 import type {
   GameState,
   LeaderboardEntry,
@@ -147,6 +148,8 @@ export function useDisplaySocket(): UseDisplaySocketReturn {
     };
 
     socket.on('game:state-update', onStateUpdate);
+
+    socket.on('game:preload-images', preloadImages);
     socket.on('game:player-joined', onPlayerJoined);
     socket.on('game:player-left', onPlayerLeft);
     socket.on('game:player-reconnected', onPlayerReconnected);
@@ -157,6 +160,7 @@ export function useDisplaySocket(): UseDisplaySocketReturn {
 
     return () => {
       socket.off('game:state-update', onStateUpdate);
+      socket.off('game:preload-images', preloadImages);
       socket.off('game:player-joined', onPlayerJoined);
       socket.off('game:player-left', onPlayerLeft);
       socket.off('game:player-reconnected', onPlayerReconnected);

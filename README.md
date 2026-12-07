@@ -96,8 +96,11 @@ Export any quiz from the dashboard as a `.quiz.txt` file and import it back (or 
 > Test your knowledge of world capitals and landmarks
 
 ## What is the capital of France?
->> Hint: It's known as the City of Light
+>> It's known as the City of Light
 image: images/paris.jpg
+hint: The Eiffel Tower stands here
+hint-image: images/eiffel.jpg
+hint-after: 10
 type: multiple-choice
 * Paris
 - London
@@ -147,8 +150,9 @@ my-quiz.zip
     └── wall.png
 ```
 
+- A question can also have a hint that appears partway through: `hint:` (text), `hint-image:` (one line per image) and `hint-after:` (seconds; default is half of the time limit). Hint images are added to the collage when the hint appears and count towards the limit of four images.
 - The archive must contain exactly one `.txt` file; image paths are relative to it (a wrapping top-level folder is fine).
-- Images must be PNG, JPEG, GIF or WebP, up to 5 MB each.
+- Images must be PNG, JPEG, GIF or WebP. Large photos are scaled down (longest side 1600 px) in the browser before upload.
 - The archive is unpacked in the browser and images are uploaded one at a time, so the archive size is not limited by the server's request size limit.
 - Exporting a quiz with uploaded images produces the same `.zip` layout; quizzes without uploaded images still export as a plain `.quiz.txt`.
 

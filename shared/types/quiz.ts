@@ -30,7 +30,11 @@ export interface Question {
   quizId: string;
   text: string;
   description?: string; // optional hint/instruction shown to players
-  imageUrls?: string[]; // up to MAX_QUESTION_IMAGES
+  imageUrls?: string[]; // question + hint images together: up to MAX_QUESTION_IMAGES
+  // Optional hint revealed during the question
+  hintText?: string;
+  hintImageUrls?: string[];
+  hintDelay?: number; // seconds after the question starts; default: half the time limit
   questionType: QuestionType;
   requireAll: boolean; // multi-select: require all correct answers
   timeLimit: number; // seconds
@@ -66,6 +70,9 @@ export interface CreateQuestionInput {
   text: string;
   description?: string;
   imageUrls?: string[];
+  hintText?: string;
+  hintImageUrls?: string[];
+  hintDelay?: number;
   questionType?: QuestionType;
   requireAll?: boolean;
   timeLimit: number;
@@ -104,3 +111,13 @@ export const MIN_ANSWERS = 2;
 export const MAX_ANSWERS = 8;
 export const QUESTION_TYPES: QuestionType[] = ['multiple-choice', 'true-false', 'multi-select', 'ordering', 'number-guess'];
 export const DEFAULT_TOLERANCE = 100;
+
+/** Whether a question has a hint, and when (seconds into the question) it is revealed. */
+export function hasHint(q: { hintText?: string; hintImageUrls?: string[] }): boolean {
+  return !!q.hintText || (q.hintImageUrls?.length ?? 0) > 0;
+}
+
+export function effectiveHintDelay(q: { hintDelay?: number; timeLimit: number }): number {
+  const delay = q.hintDelay ?? Math.floor(q.timeLimit / 2);
+  return Math.max(1, Math.min(delay, q.timeLimit - 1));
+}

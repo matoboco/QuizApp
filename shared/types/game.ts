@@ -64,6 +64,8 @@ export interface GameState {
   questionStartedAt?: number;
   totalQuestions: number;
   answeredCount: number;
+  /** True once the current question's hint has been shown to players */
+  hintRevealed?: boolean;
 }
 
 export interface PlayerGameState {
@@ -78,6 +80,9 @@ export interface PlayerGameState {
     text: string;
     description?: string;
     imageUrls?: string[];
+    /** Present only once the hint has been revealed */
+    hintText?: string;
+    hintImageUrls?: string[];
     questionType: QuestionType;
     requireAll: boolean;
     timeLimit: number;

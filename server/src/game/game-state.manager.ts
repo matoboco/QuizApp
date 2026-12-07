@@ -99,6 +99,10 @@ class GameStateManager {
     if (!state) return;
 
     state.players = state.players.filter((p) => p.id !== playerId);
+    // Drop the player's answer to the current question too: their DB row is
+    // deleted, so a queued answer write would violate the foreign key.
+    state.currentAnswers.delete(playerId);
+    state.pendingAnswerWrites = state.pendingAnswerWrites.filter((w) => w.playerId !== playerId);
     state._leaderboardDirty = true;
   }
 
@@ -140,6 +144,7 @@ class GameStateManager {
     state.questionStartedAt = Date.now();
     state.currentAnswers = new Map();
     state.pendingAnswerWrites = [];
+    state.hintRevealed = false;
     state._leaderboardDirty = true;
     state._cachedLeaderboard = null;
 
@@ -147,6 +152,26 @@ class GameStateManager {
     state.currentQuestion = state.questions[targetIndex];
 
     return targetIndex;
+  }
+
+  /**
+   * Current status of a session, or undefined if it is not in memory.
+   */
+  getStatus(sessionId: string): GameStatus | undefined {
+    return this.states.get(sessionId)?.session.status;
+  }
+
+  /**
+   * Mark the current question's hint as shown. Returns the question if this
+   * is `questionId`, still being asked, and its hint was not shown before.
+   */
+  revealHint(sessionId: string, questionId: string): Question | undefined {
+    const state = this.states.get(sessionId);
+    const question = state?.currentQuestion;
+    if (!state || !question || question.id !== questionId) return undefined;
+    if (state.session.status !== 'question' || state.hintRevealed) return undefined;
+    state.hintRevealed = true;
+    return question;
   }
 
   /**
@@ -405,6 +430,11 @@ class GameStateManager {
         text: state.currentQuestion.text,
         description: state.currentQuestion.description,
         imageUrls: state.currentQuestion.imageUrls,
+        // The hint stays hidden from players until it is revealed
+        ...(state.hintRevealed ? {
+          hintText: state.currentQuestion.hintText,
+          hintImageUrls: state.currentQuestion.hintImageUrls,
+        } : {}),
         questionType: state.currentQuestion.questionType,
         requireAll: state.currentQuestion.requireAll,
         timeLimit: state.currentQuestion.timeLimit,
@@ -473,6 +503,13 @@ class GameStateManager {
   }
 
   /**
+   * Images (without hint images) of the question at `index`, if there is one.
+   */
+  getQuestionImageUrls(sessionId: string, index: number): string[] {
+    return this.states.get(sessionId)?.questions[index]?.imageUrls ?? [];
+  }
+
+  /**
    * Convert internal state to public GameState (strips internal tracking data).
    */
   private toPublicState(state: InternalGameState): GameState {
@@ -487,6 +524,7 @@ class GameStateManager {
       questionStartedAt: state.questionStartedAt,
       totalQuestions: state.totalQuestions,
       answeredCount: state.currentAnswers.size,
+      hintRevealed: state.hintRevealed ?? false,
     };
   }
 }

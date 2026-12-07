@@ -39,6 +39,7 @@ export interface ServerToClientEvents {
   // Player events
   'player:state-update': (state: PlayerGameState) => void;
   'player:question': (data: { id: string; text: string; imageUrls?: string[]; questionType: QuestionType; requireAll: boolean; timeLimit: number; answers: { id: string; text: string; orderIndex: number }[]; questionIndex: number; totalQuestions: number }) => void;
+  'player:hint': (data: { questionId: string; text?: string; imageUrls?: string[] }) => void;
   'player:answer-result': (result: ScoreBreakdown) => void;
   'player:game-status': (status: GameStatus) => void;
   'player:kicked': () => void;
@@ -50,6 +51,8 @@ export interface ServerToClientEvents {
   // Common events
   'error': (message: string) => void;
   'game:countdown': (seconds: number) => void;
+  /** Images of the upcoming question, to be fetched ahead of time */
+  'game:preload-images': (urls: string[]) => void;
   'game:time-up': () => void;
 }
 

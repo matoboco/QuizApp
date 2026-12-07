@@ -1,6 +1,7 @@
 import type { Quiz } from '@shared/types/quiz';
 import { deleteUploadedImageApi, uploadImageApi } from '@/api/quiz.api';
 import { resolveImageUrl } from '@/lib/utils';
+import { optimizeImage } from '@/lib/imageOptimize';
 import { createZip, readZipEntries, type ZipEntry, type ZipInputFile } from '@/lib/zip';
 import {
   downloadBlob,
@@ -11,7 +12,8 @@ import {
   type ParseError,
 } from '@/lib/quizTxt';
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+// Limit for the file in the archive; photos are shrunk before upload (the server accepts up to 5 MB).
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
 const EXT_BY_MIME: Record<string, string> = {
   'image/png': 'png',
@@ -97,7 +99,7 @@ async function importZip(
 
   // Match every image line to an archive entry before uploading anything.
   const errors: ParseError[] = [];
-  const wanted = new Map<ZipEntry, { questionIndex: number; imageIndex: number }[]>();
+  const wanted = new Map<ZipEntry, { questionIndex: number; imageIndex: number; hint: boolean }[]>();
   for (const ref of parsed.data.localImages) {
     const path = resolveArchivePath(baseDir, ref.path);
     const entry = path ? (byName.get(path) ?? byLowerName.get(path.toLowerCase())) : undefined;
@@ -110,7 +112,7 @@ async function importZip(
     } else if (!IMAGE_EXTENSIONS.includes(extension)) {
       errors.push({ line: ref.line, message: `Image "${ref.path}" has an unsupported format (use PNG, JPEG, GIF or WebP)` });
     } else if (entry.size > MAX_IMAGE_BYTES) {
-      errors.push({ line: ref.line, message: `Image "${ref.path}" is too large (max 5 MB)` });
+      errors.push({ line: ref.line, message: `Image "${ref.path}" is too large (max 25 MB)` });
     } else {
       wanted.set(entry, [...(wanted.get(entry) ?? []), ref]);
     }
@@ -129,14 +131,15 @@ async function importZip(
       const [entry, targets] = job;
       let url: string;
       try {
-        url = await uploadWithRetry(await entry.blob());
+        url = await uploadWithRetry(await optimizeImage(await entry.blob()));
       } catch (err: any) {
         const reason = err?.response?.data?.error || err?.message || 'upload failed';
         throw new Error(`Could not upload image "${entry.name}": ${reason}`);
       }
       uploadedImages.push(url);
-      for (const { questionIndex, imageIndex } of targets) {
-        parsed.data.questions[questionIndex].imageUrls![imageIndex] = url;
+      for (const { questionIndex, imageIndex, hint } of targets) {
+        const question = parsed.data.questions[questionIndex];
+        (hint ? question.hintImageUrls! : question.imageUrls!)[imageIndex] = url;
       }
       onProgress?.({ uploaded: ++uploaded, total });
     }
@@ -198,7 +201,12 @@ export async function exportQuiz(quiz: Quiz): Promise<{ missingImages: number }>
   let missingImages = 0;
 
   for (const [index, question] of sorted.entries()) {
-    for (const [imageIndex, url] of (question.imageUrls ?? []).entries()) {
+    const number = String(index + 1).padStart(2, '0');
+    const images = [
+      ...(question.imageUrls ?? []).map((url, i) => ({ url, name: `q${number}${i === 0 ? '' : `-${i + 1}`}` })),
+      ...(question.hintImageUrls ?? []).map((url, i) => ({ url, name: `q${number}-hint${i === 0 ? '' : `-${i + 1}`}` })),
+    ];
+    for (const { url, name } of images) {
       if (!url.startsWith(UPLOADS_PREFIX) || imagePaths.has(url)) continue;
 
       const response = await fetch(resolveImageUrl(url)).catch(() => null);
@@ -209,8 +217,7 @@ export async function exportQuiz(quiz: Quiz): Promise<{ missingImages: number }>
         missingImages++;
         continue;
       }
-      const suffix = imageIndex === 0 ? '' : `-${imageIndex + 1}`;
-      const path = `images/q${String(index + 1).padStart(2, '0')}${suffix}.${extension}`;
+      const path = `images/${name}.${extension}`;
       imagePaths.set(url, path);
       files.push({ name: path, data });
     }

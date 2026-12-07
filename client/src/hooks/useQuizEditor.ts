@@ -9,7 +9,7 @@ import type {
   CreateAnswerInput,
   QuestionType,
 } from '@shared/types/quiz';
-import { DEFAULT_TIME_LIMIT, DEFAULT_POINTS, DEFAULT_TOLERANCE } from '@shared/types/quiz';
+import { DEFAULT_TIME_LIMIT, DEFAULT_POINTS, DEFAULT_TOLERANCE, hasHint } from '@shared/types/quiz';
 
 function generateId(prefix: string): string {
   return prefix + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
@@ -72,6 +72,10 @@ function validateQuiz(quiz: Quiz): ValidationErrors {
 
     if (!q.text.trim()) {
       qErrors.push('Question text is required');
+    }
+
+    if (hasHint(q) && q.hintDelay !== undefined && (q.hintDelay < 1 || q.hintDelay >= q.timeLimit)) {
+      qErrors.push('Hint delay must be at least 1 second and shorter than the time limit');
     }
 
     if (q.questionType === 'number-guess') {
@@ -332,6 +336,10 @@ export function useQuizEditor(quizId: string, options?: UseQuizEditorOptions): U
         text: q.text,
         description: q.description,
         imageUrls: q.imageUrls,
+        hintText: q.hintText?.trim() || undefined,
+        hintImageUrls: q.hintImageUrls,
+        // A delay is meaningful only together with a hint
+        hintDelay: hasHint(q) ? q.hintDelay : undefined,
         questionType: q.questionType,
         requireAll: q.requireAll,
         timeLimit: q.timeLimit,

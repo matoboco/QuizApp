@@ -50,7 +50,7 @@ class QuizService {
     if (data.questions) {
       await quizRepository.replaceQuestions(quizId, data.questions);
       // Drop uploaded images that the edit removed or replaced
-      await removeUnreferencedImages(quiz.questions.flatMap((q) => q.imageUrls ?? []));
+      await removeUnreferencedImages(quiz.questions.flatMap((q) => [...(q.imageUrls ?? []), ...(q.hintImageUrls ?? [])]));
     }
 
     // Update quiz metadata fields (title, description, isPublished)
@@ -74,7 +74,7 @@ class QuizService {
     }
 
     await quizRepository.delete(quizId);
-    await removeUnreferencedImages(quiz.questions.flatMap((q) => q.imageUrls ?? []));
+    await removeUnreferencedImages(quiz.questions.flatMap((q) => [...(q.imageUrls ?? []), ...(q.hintImageUrls ?? [])]));
   }
 
   async getQuizForGame(quizId: string): Promise<Quiz> {
@@ -127,6 +127,9 @@ class QuizService {
         text: q.text,
         description: q.description,
         imageUrls: q.imageUrls,
+        hintText: q.hintText,
+        hintImageUrls: q.hintImageUrls,
+        hintDelay: q.hintDelay,
         questionType: q.questionType,
         requireAll: q.requireAll,
         timeLimit: q.timeLimit,

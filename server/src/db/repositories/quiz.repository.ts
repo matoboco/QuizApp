@@ -19,6 +19,9 @@ interface QuestionRow {
   text: string;
   description: string | null;
   image_urls: string | null;
+  hint_text: string | null;
+  hint_image_urls: string | null;
+  hint_delay: number | null;
   question_type: string;
   require_all: number;
   time_limit: number;
@@ -82,6 +85,9 @@ function rowToQuestion(row: QuestionRow, answers: Answer[]): Question {
     text: row.text,
     description: row.description ?? undefined,
     imageUrls: parseImageUrls(row.image_urls),
+    hintText: row.hint_text ?? undefined,
+    hintImageUrls: parseImageUrls(row.hint_image_urls),
+    hintDelay: row.hint_delay ?? undefined,
     questionType: (row.question_type || 'multiple-choice') as QuestionType,
     requireAll: row.require_all === 1,
     timeLimit: row.time_limit,
@@ -303,6 +309,9 @@ export class QuizRepository {
             text: q.text,
             description: q.description || null,
             image_urls: q.imageUrls?.length ? JSON.stringify(q.imageUrls) : null,
+            hint_text: q.hintText || null,
+            hint_image_urls: q.hintImageUrls?.length ? JSON.stringify(q.hintImageUrls) : null,
+            hint_delay: q.hintDelay ?? null,
             question_type: q.questionType || 'multiple-choice',
             require_all: q.requireAll ? 1 : 0,
             time_limit: q.timeLimit,
@@ -344,6 +353,9 @@ export class QuizRepository {
           text: q.text,
           description: q.description,
           imageUrls: q.imageUrls?.length ? q.imageUrls : undefined,
+          hintText: q.hintText || undefined,
+          hintImageUrls: q.hintImageUrls?.length ? q.hintImageUrls : undefined,
+          hintDelay: q.hintDelay,
           questionType: q.questionType || 'multiple-choice',
           requireAll: q.requireAll || false,
           timeLimit: q.timeLimit,
@@ -371,11 +383,12 @@ export class QuizRepository {
     const db = getKysely();
     const referenced: string[] = [];
     for (const url of urls) {
-      // image_urls is a JSON array, so match the quoted URL inside it
+      // The columns hold JSON arrays, so match the quoted URL inside them
+      const pattern = `%${JSON.stringify(url)}%`;
       const row = await db
         .selectFrom('questions')
         .select('id')
-        .where('image_urls', 'like', `%${JSON.stringify(url)}%`)
+        .where((eb) => eb.or([eb('image_urls', 'like', pattern), eb('hint_image_urls', 'like', pattern)]))
         .limit(1)
         .executeTakeFirst();
       if (row) referenced.push(url);

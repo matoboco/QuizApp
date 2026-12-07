@@ -52,6 +52,11 @@ export interface QuestionsTable {
   image_url: string | null;
   /** JSON array of image URLs */
   image_urls: string | null;
+  hint_text: string | null;
+  /** JSON array of image URLs */
+  hint_image_urls: string | null;
+  /** Seconds after the question starts */
+  hint_delay: number | null;
   question_type: string;
   require_all: number;
   time_limit: number;

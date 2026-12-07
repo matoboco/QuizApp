@@ -7,6 +7,7 @@ import * as migration003 from './migrations/003_user_roles';
 import * as migration004 from './migrations/004_game_share_token';
 import * as migration005 from './migrations/005_number_guess';
 import * as migration006 from './migrations/006_question_image_urls';
+import * as migration007 from './migrations/007_question_hint';
 
 /**
  * Inline migration provider that embeds migrations directly in the bundle.
@@ -22,6 +23,7 @@ class InlineMigrationProvider implements MigrationProvider {
       '004_game_share_token': migration004,
       '005_number_guess': migration005,
       '006_question_image_urls': migration006,
+      '007_question_hint': migration007,
     };
   }
 }

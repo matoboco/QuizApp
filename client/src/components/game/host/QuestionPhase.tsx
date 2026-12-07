@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import type { Question } from '@shared/types/quiz';
 import { ANSWER_COLORS, ANSWER_SHAPES } from '@/lib/constants';
 import { cn, isLightColor } from '@/lib/utils';
-import QuestionImages from '@/components/game/common/QuestionImages';
+import QuestionImages, { preloadImages } from '@/components/game/common/QuestionImages';
+import HintBanner from '@/components/game/common/HintBanner';
 import CountdownTimer from './CountdownTimer';
 
 interface QuestionPhaseProps {
@@ -10,6 +12,8 @@ interface QuestionPhaseProps {
   totalQuestions: number;
   timeLimit: number;
   questionStartedAt: number;
+  /** Whether the question's hint (text and extra images) is shown already */
+  hintRevealed?: boolean;
 }
 
 const QUESTION_TYPE_LABELS: Record<string, string> = {
@@ -81,7 +85,14 @@ export default function QuestionPhase({
   totalQuestions,
   timeLimit,
   questionStartedAt,
+  hintRevealed = false,
 }: QuestionPhaseProps) {
+  const imageUrls = [...(question.imageUrls ?? []), ...(hintRevealed ? question.hintImageUrls ?? [] : [])];
+
+  // The host screen knows the hint from the start, so fetch its images before they are revealed
+  useEffect(() => {
+    preloadImages(question.hintImageUrls ?? []);
+  }, [question.hintImageUrls]);
   const sortedAnswers = [...question.answers].sort((a, b) => a.orderIndex - b.orderIndex);
   const questionType = question.questionType || 'multiple-choice';
   const isOrdering = questionType === 'ordering';
@@ -119,8 +130,11 @@ export default function QuestionPhase({
               {question.description}
             </p>
           )}
-          {question.imageUrls && question.imageUrls.length > 0 && (
-            <QuestionImages urls={question.imageUrls} maxHeight="clamp(12rem, 36vh, 30rem)" className="mt-4" />
+          {hintRevealed && question.hintText && (
+            <HintBanner text={question.hintText} className="mt-3 text-lg md:text-xl" />
+          )}
+          {imageUrls.length > 0 && (
+            <QuestionImages urls={imageUrls} maxHeight="clamp(12rem, 36vh, 30rem)" className="mt-4" />
           )}
         </div>
       </div>
