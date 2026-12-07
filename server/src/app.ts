@@ -6,6 +6,7 @@ import { quizRouter } from './quiz/quiz.routes';
 import { gameRouter } from './game/game.routes';
 import { adminRouter } from './admin/admin.routes';
 import { historyRouter } from './history/history.routes';
+import { uploadRouter } from './upload/upload.routes';
 import { errorMiddleware } from './middleware/error.middleware';
 
 const app = express();
@@ -63,6 +64,7 @@ app.use(`${apiPrefix}/quizzes`, quizRouter);
 app.use(`${apiPrefix}/games`, gameRouter);
 app.use(`${apiPrefix}/admin`, adminRouter);
 app.use(`${apiPrefix}/history`, historyRouter);
+app.use(`${apiPrefix}/uploads`, uploadRouter);
 
 // Health check
 app.get(`${apiPrefix}/health`, (_req: Request, res: Response) => {

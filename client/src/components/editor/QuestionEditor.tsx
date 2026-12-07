@@ -4,6 +4,7 @@ import AnswerEditor from './AnswerEditor';
 import TimeLimitSlider from './TimeLimitSlider';
 import QuestionTypeSelector from './QuestionTypeSelector';
 import Button from '@/components/common/Button';
+import QuestionImageField from './QuestionImageField';
 
 interface QuestionEditorProps {
   question: Question;
@@ -74,31 +75,11 @@ export default function QuestionEditor({
         </p>
       </div>
 
-      {/* Image URL (optional) */}
-      <div>
-        <label className="block text-sm font-medium text-gray-300 mb-1">
-          Image URL (optional)
-        </label>
-        <input
-          type="url"
-          value={question.imageUrl || ''}
-          onChange={(e) => onChange({ imageUrl: e.target.value || undefined })}
-          placeholder="https://example.com/image.jpg"
-          className="input"
-        />
-        {question.imageUrl && (
-          <div className="mt-2 relative rounded-lg overflow-hidden bg-cyber-surface max-h-48 flex items-center justify-center">
-            <img
-              src={question.imageUrl}
-              alt="Question image"
-              className="max-h-48 object-contain"
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = 'none';
-              }}
-            />
-          </div>
-        )}
-      </div>
+      <QuestionImageField
+        key={question.id}
+        imageUrl={question.imageUrl}
+        onChange={(imageUrl) => onChange({ imageUrl })}
+      />
 
       {/* Time Limit and Points */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

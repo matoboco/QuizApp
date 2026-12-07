@@ -40,3 +40,11 @@ export async function duplicateQuizApi(id: string): Promise<Quiz> {
   const response = await apiClient.post<ApiResponse<Quiz>>(`/quizzes/${id}/duplicate`);
   return response.data.data!;
 }
+
+/** Uploads a question image and returns the reference to store in `imageUrl`. */
+export async function uploadImageApi(file: File): Promise<string> {
+  const response = await apiClient.post<ApiResponse<{ url: string }>>('/uploads', file, {
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+  });
+  return response.data.data!.url;
+}

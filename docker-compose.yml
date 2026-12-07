@@ -35,6 +35,9 @@ services:
       SMTP_PORT: "1025"
       SMTP_FROM: "QuizBonk <noreply@quizbonk.com>"
       ALLOWED_EMAIL_DOMAINS: ""
+    volumes:
+      # Uploaded question images (/app/data/uploads)
+      - server-data:/app/data
     depends_on:
       postgres:
         condition: service_healthy
@@ -61,3 +64,4 @@ services:
 
 volumes:
   postgres-data:
+  server-data:

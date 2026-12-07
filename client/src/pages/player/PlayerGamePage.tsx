@@ -8,7 +8,7 @@ import PlayerResultScreen from '@/components/game/player/PlayerResultScreen';
 import PlayerFinalScreen from '@/components/game/player/PlayerFinalScreen';
 import StreakIndicator from '@/components/game/player/StreakIndicator';
 import SoundToggle from '@/components/ui/SoundToggle';
-import { cn } from '@/lib/utils';
+import { cn, resolveImageUrl } from '@/lib/utils';
 
 function ReconnectingOverlay() {
   return (
@@ -362,7 +362,7 @@ export default function PlayerGamePage() {
                 {currentQuestion.imageUrl && (
                   <div className="mt-3 flex justify-center">
                     <img
-                      src={currentQuestion.imageUrl}
+                      src={resolveImageUrl(currentQuestion.imageUrl)}
                       alt="Question"
                       className="max-h-40 rounded-lg object-contain"
                     />

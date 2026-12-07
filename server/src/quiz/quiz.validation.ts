@@ -28,7 +28,13 @@ export const questionInputSchema = z.object({
     .max(500, 'Description must be at most 500 characters')
     .optional()
     .or(z.literal('')),
-  imageUrl: z.string().url('Invalid image URL').optional().or(z.literal('')),
+  // Either an external URL or the path of an image uploaded via /api/uploads
+  imageUrl: z
+    .string()
+    .url('Invalid image URL')
+    .or(z.string().regex(/^\/api\/uploads\/[0-9a-f]{32}$/, 'Invalid image URL'))
+    .optional()
+    .or(z.literal('')),
   questionType: z.enum(QUESTION_TYPES as [QuestionType, ...QuestionType[]]).default('multiple-choice'),
   requireAll: z.boolean().default(false),
   timeLimit: z

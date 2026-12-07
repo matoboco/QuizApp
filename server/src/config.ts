@@ -1,5 +1,8 @@
 import dotenv from 'dotenv';
+import path from 'path';
 dotenv.config();
+
+const dbPath = process.env.DB_PATH || './data/quiz.db';
 
 export const config = {
   port: parseInt(process.env.PORT || '3001', 10),
@@ -7,7 +10,9 @@ export const config = {
   jwtHostExpiry: process.env.JWT_HOST_EXPIRY || '24h',
   jwtPlayerExpiry: process.env.JWT_PLAYER_EXPIRY || '4h',
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
-  dbPath: process.env.DB_PATH || './data/quiz.db',
+  dbPath,
+  // Uploaded question images; defaults to an `uploads` folder next to the SQLite DB
+  uploadDir: process.env.UPLOAD_DIR || path.join(path.dirname(dbPath), 'uploads'),
   dbType: (process.env.DB_TYPE || 'sqlite') as 'sqlite' | 'postgres',
   postgres: {
     host: process.env.POSTGRES_HOST || 'localhost',

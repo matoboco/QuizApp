@@ -1,6 +1,6 @@
 import type { Question } from '@shared/types/quiz';
 import { ANSWER_COLORS, ANSWER_SHAPES } from '@/lib/constants';
-import { cn, isLightColor } from '@/lib/utils';
+import { cn, isLightColor, resolveImageUrl } from '@/lib/utils';
 import CountdownTimer from './CountdownTimer';
 
 interface QuestionPhaseProps {
@@ -121,7 +121,7 @@ export default function QuestionPhase({
           {question.imageUrl && (
             <div className="mt-4 flex justify-center">
               <img
-                src={question.imageUrl}
+                src={resolveImageUrl(question.imageUrl)}
                 alt="Question"
                 className="max-h-48 rounded-xl shadow-lg object-contain"
               />
