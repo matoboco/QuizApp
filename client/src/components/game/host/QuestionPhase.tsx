@@ -3,6 +3,7 @@ import type { Question } from '@shared/types/quiz';
 import { ANSWER_COLORS, ANSWER_SHAPES } from '@/lib/constants';
 import { cn, isLightColor, resolveImageUrl } from '@/lib/utils';
 import AnswerImage from '@/components/game/common/AnswerImage';
+import { answerTileStyle, useAnswerImageAspect } from '@/lib/answerImageLayout';
 import QuestionImages, { preloadImages } from '@/components/game/common/QuestionImages';
 import HintBanner from '@/components/game/common/HintBanner';
 import CountdownTimer from './CountdownTimer';
@@ -103,13 +104,15 @@ export default function QuestionPhase({
   const gridCols = sortedAnswers.length <= 2 ? 'grid-cols-1' : 'grid-cols-2';
   const gridRows = sortedAnswers.length <= 2 ? 'grid-rows-2' : sortedAnswers.length <= 4 ? 'grid-rows-2' : '';
 
-  // Picture answers: one row next to the question's own images, otherwise a 2x2 / 4-column grid
+  // Picture answers: tiles shaped like the pictures (shown whole), up to four per row.
+  // They are shorter when the question's own images or a second row share the screen.
   const withImages = sortedAnswers.some((a) => a.imageUrl);
-  const count = sortedAnswers.length;
-  const imageGridCols =
-    count <= 3 ? (count === 2 ? 'grid-cols-2' : 'grid-cols-3')
-    : count === 4 ? (imageUrls.length > 0 ? 'grid-cols-4' : 'grid-cols-2')
-    : 'grid-cols-4';
+  const answerAspect = useAnswerImageAspect(sortedAnswers.map((a) => a.imageUrl));
+  // Four wide pictures with the screen to themselves are larger as 2x2 than as one thin row
+  const twoByTwo = sortedAnswers.length === 4 && imageUrls.length === 0 && answerAspect >= 1.2;
+  const tilesPerRow = twoByTwo ? 2 : Math.min(sortedAnswers.length, 4);
+  const tileMaxHeight = imageUrls.length > 0 ? '24vh' : twoByTwo || sortedAnswers.length > 4 ? '27vh' : '46vh';
+  const tileStyle = answerTileStyle(answerAspect, tilesPerRow, tileMaxHeight);
 
   return (
     <div className="flex flex-col h-full">
@@ -174,7 +177,8 @@ export default function QuestionPhase({
                     <img
                       src={resolveImageUrl(answer.imageUrl)}
                       alt={answer.text || 'Answer image'}
-                      className="h-20 w-32 flex-shrink-0 rounded-lg object-cover object-center bg-black/20"
+                      className="h-24 flex-shrink-0 rounded-lg object-contain object-center bg-black/40"
+                      style={{ aspectRatio: answerAspect.toFixed(4) }}
                     />
                   )}
                   <span className={cn('font-bold text-lg md:text-xl lg:text-2xl leading-snug', light ? 'text-gray-900' : 'text-white')}>
@@ -186,7 +190,7 @@ export default function QuestionPhase({
           </div>
         ) : withImages ? (
           /* Picture answers: framed tiles in the answer's colour */
-          <div className={`max-w-6xl mx-auto grid ${imageGridCols} auto-rows-fr gap-3 pb-20`}>
+          <div className="max-w-6xl mx-auto flex flex-wrap justify-center content-start gap-3 pb-20">
             {sortedAnswers.map((answer, idx) => {
               const color = ANSWER_COLORS[idx % ANSWER_COLORS.length];
               const shape = ANSWER_SHAPES[idx % ANSWER_SHAPES.length];
@@ -197,8 +201,7 @@ export default function QuestionPhase({
                   key={answer.id}
                   className="relative overflow-hidden rounded-xl shadow-lg animate-slide-up"
                   style={{
-                    // Shorter when the question's own images share the screen
-                    minHeight: imageUrls.length > 0 ? 'clamp(8rem, 20vh, 14rem)' : 'clamp(10rem, 28vh, 20rem)',
+                    ...tileStyle,
                     backgroundColor: color,
                     animationDelay: `${idx * 0.1}s`,
                     animationFillMode: 'both',

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { cn, resolveImageUrl } from '@/lib/utils';
+import { useAnswerImageAspect } from '@/lib/answerImageLayout';
 import { useSound } from '@/context/SoundContext';
 
 interface AnswerOption {
@@ -31,6 +32,9 @@ export default function OrderingGrid({
     }
     return shuffled;
   });
+
+  // Thumbnails take the shape of the pictures, which are shown whole
+  const thumbAspect = useAnswerImageAspect(answers.map((a) => a.imageUrl));
 
   const { play } = useSound();
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -89,7 +93,8 @@ export default function OrderingGrid({
                 src={resolveImageUrl(item.imageUrl)}
                 alt={item.text || 'Answer image'}
                 draggable={false}
-                className="h-16 w-24 flex-shrink-0 rounded-lg object-cover object-center bg-black/20"
+                className="h-20 flex-shrink-0 rounded-lg object-contain object-center bg-black/40"
+                style={{ aspectRatio: thumbAspect.toFixed(4) }}
               />
             )}
 

@@ -1,11 +1,14 @@
 import { cn, isLightColor } from '@/lib/utils';
 import { useSound } from '@/context/SoundContext';
+import type { CSSProperties } from 'react';
 import type { AnswerShape } from '@shared/types/quiz';
 import AnswerImage from '@/components/game/common/AnswerImage';
 
 interface AnswerButtonProps {
   text: string;
   imageUrl?: string;
+  /** Size of a picture tile (see answerTileStyle) */
+  tileStyle?: CSSProperties;
   color: string;
   shape: AnswerShape;
   isSelected: boolean;
@@ -74,6 +77,7 @@ function ShapeIcon({ shape, className }: { shape: AnswerShape; className?: strin
 export default function AnswerButton({
   text,
   imageUrl,
+  tileStyle,
   color,
   shape,
   isSelected,
@@ -88,8 +92,8 @@ export default function AnswerButton({
       onClick={() => { play('click'); onClick(); }}
       disabled={isDisabled}
       className={cn(
-        'relative w-full h-full rounded-xl',
-        imageUrl ? 'min-h-[130px] overflow-hidden' : 'min-h-[100px] p-4 flex items-center gap-3 md:gap-4',
+        'relative rounded-xl',
+        imageUrl ? 'overflow-hidden' : 'w-full h-full min-h-[100px] p-4 flex items-center gap-3 md:gap-4',
         'font-display font-bold text-lg md:text-xl',
         light ? 'text-gray-900' : 'text-white',
         'transition-all duration-200 active:scale-[0.97]',
@@ -100,6 +104,7 @@ export default function AnswerButton({
         !isDisabled && 'hover:brightness-110 cursor-pointer'
       )}
       style={{
+        ...(imageUrl ? tileStyle : undefined),
         backgroundColor: color,
         animationDelay: `${index * 75}ms`,
       }}

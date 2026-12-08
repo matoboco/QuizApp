@@ -56,7 +56,7 @@ export default function QuestionStatsPanel({ stats }: QuestionStatsPanelProps) {
                     <img
                       src={resolveImageUrl(answer.imageUrl)}
                       alt={answer.text || 'Answer image'}
-                      className="h-10 w-14 rounded object-cover object-center bg-black/20"
+                      className="h-12 w-14 rounded object-contain object-center bg-black/40"
                     />
                   )}
                   {answer.text}

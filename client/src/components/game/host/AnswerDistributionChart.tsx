@@ -79,7 +79,7 @@ export default function AnswerDistributionChart({
                   <img
                     src={resolveImageUrl(item.answerImageUrl)}
                     alt={item.answerText || 'Answer image'}
-                    className="mx-auto mb-1 h-16 w-full max-w-[7rem] rounded-lg object-cover object-center border-2"
+                    className="mx-auto mb-1 h-20 w-full max-w-[7rem] rounded-lg object-contain object-center bg-black/40 border-2"
                     style={{ borderColor: color }}
                   />
                 )}

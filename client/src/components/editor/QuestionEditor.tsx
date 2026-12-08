@@ -286,7 +286,7 @@ export default function QuestionEditor({
             </div>
             {answerImageMode && (
               <p className="mt-1 text-xs text-gray-400">
-                Every answer needs a picture; the text is an optional caption. Pictures are cropped around their centre.
+                Every answer needs a picture; the text is an optional caption. Pictures are always shown whole — they look best when all are portrait or all landscape.
               </p>
             )}
           </div>

@@ -4,6 +4,7 @@ import { useSound } from '@/context/SoundContext';
 import { ANSWER_COLORS, ANSWER_SHAPES } from '@/lib/constants';
 import type { AnswerShape } from '@shared/types/quiz';
 import AnswerImage from '@/components/game/common/AnswerImage';
+import { answerTileStyle, useAnswerImageAspect } from '@/lib/answerImageLayout';
 
 interface AnswerOption {
   id: string;
@@ -88,6 +89,8 @@ export default function MultiSelectGrid({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const sorted = [...answers].sort((a, b) => a.orderIndex - b.orderIndex);
   const withImages = sorted.some((a) => a.imageUrl);
+  const aspect = useAnswerImageAspect(sorted.map((a) => a.imageUrl));
+  const tileStyle = answerTileStyle(aspect, 2, sorted.length <= 2 ? '40vh' : '26vh');
 
   const toggleAnswer = (id: string) => {
     if (submitted || disabled) return;
@@ -111,7 +114,7 @@ export default function MultiSelectGrid({
 
   return (
     <div className="flex flex-col w-full h-full p-3 md:p-4">
-      <div className={cn('flex-1 grid gap-3 md:gap-4', withImages ? 'grid-cols-2 auto-rows-fr' : 'grid-cols-1 sm:grid-cols-2')}>
+      <div className={cn('flex-1', withImages ? 'flex flex-wrap justify-center content-start gap-3' : 'grid gap-3 md:gap-4 grid-cols-1 sm:grid-cols-2')}>
         {sorted.map((answer, index) => {
           const color = ANSWER_COLORS[index % ANSWER_COLORS.length];
           const shape = ANSWER_SHAPES[index % ANSWER_SHAPES.length] as AnswerShape;
@@ -124,8 +127,8 @@ export default function MultiSelectGrid({
               onClick={() => toggleAnswer(answer.id)}
               disabled={submitted || disabled}
               className={cn(
-                'relative w-full rounded-xl',
-                answer.imageUrl ? 'min-h-[110px] overflow-hidden' : 'min-h-[80px] p-4 flex items-center gap-3 md:gap-4',
+                'relative rounded-xl',
+                answer.imageUrl ? 'overflow-hidden' : 'w-full min-h-[80px] p-4 flex items-center gap-3 md:gap-4',
                 'font-display font-bold text-lg md:text-xl',
                 light ? 'text-gray-900' : 'text-white',
                 'transition-all duration-200 active:scale-[0.97]',
@@ -134,7 +137,7 @@ export default function MultiSelectGrid({
                 submitted && 'opacity-70 cursor-default',
                 !submitted && !disabled && 'hover:brightness-110 cursor-pointer'
               )}
-              style={{ backgroundColor: color }}
+              style={{ ...(answer.imageUrl ? tileStyle : undefined), backgroundColor: color }}
             >
               {answer.imageUrl ? (
                 <>

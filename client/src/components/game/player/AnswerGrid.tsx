@@ -6,6 +6,7 @@ import OrderingGrid from './OrderingGrid';
 import NumberGuessInput from './NumberGuessInput';
 import { ANSWER_COLORS, ANSWER_SHAPES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
+import { answerTileStyle, useAnswerImageAspect } from '@/lib/answerImageLayout';
 
 interface AnswerOption {
   id: string;
@@ -31,6 +32,10 @@ export default function AnswerGrid({
   selectedId,
   disabled,
 }: AnswerGridProps) {
+  // Picture answers: tiles take the shape of the pictures, two per row
+  const withImages = answers.some((a) => a.imageUrl);
+  const aspect = useAnswerImageAspect(answers.map((a) => a.imageUrl));
+  const tileStyle = answerTileStyle(aspect, 2, answers.length <= 2 ? '44vh' : '26vh');
   switch (questionType) {
     case 'true-false':
       return (
@@ -81,9 +86,9 @@ export default function AnswerGrid({
       return (
         <div
           className={cn(
-            'grid gap-3 md:gap-4 w-full h-full p-3 md:p-4',
+            'w-full p-3 md:p-4',
             // Picture answers always sit side by side, so they stay comparable on a phone
-            sorted.some((a) => a.imageUrl) ? 'grid-cols-2 auto-rows-fr' : 'grid-cols-1 sm:grid-cols-2'
+            withImages ? 'flex flex-wrap justify-center content-start gap-3' : 'grid gap-3 md:gap-4 h-full grid-cols-1 sm:grid-cols-2'
           )}
         >
           {sorted.map((answer, index) => (
@@ -91,6 +96,7 @@ export default function AnswerGrid({
               key={answer.id}
               text={answer.text}
               imageUrl={answer.imageUrl}
+              tileStyle={tileStyle}
               color={ANSWER_COLORS[index % ANSWER_COLORS.length]}
               shape={ANSWER_SHAPES[index % ANSWER_SHAPES.length]}
               isSelected={singleSelectedId === answer.id}

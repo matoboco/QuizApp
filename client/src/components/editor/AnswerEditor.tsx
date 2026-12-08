@@ -162,7 +162,7 @@ export default function AnswerEditor({
             )}
           >
             {answer.imageUrl ? (
-              <img src={resolveImageUrl(answer.imageUrl)} alt="" className="absolute inset-0 w-full h-full object-cover object-center" />
+              <img src={resolveImageUrl(answer.imageUrl)} alt="" className="absolute inset-0 w-full h-full object-contain object-center bg-black/40" />
             ) : (
               <span className="text-sm font-semibold">{isUploading ? 'Uploading…' : '+ Upload image'}</span>
             )}
