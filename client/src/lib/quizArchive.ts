@@ -14,7 +14,8 @@ import {
 
 // Limit for the file in the archive; photos are shrunk before upload (the server accepts up to 5 MB).
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
-const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+// HEIC/HEIF photos are converted to WebP/JPEG before upload.
+const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'heic', 'heif'];
 const EXT_BY_MIME: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -110,7 +111,7 @@ async function importZip(
     } else if (!entry) {
       errors.push({ line: ref.line, message: `Image "${ref.path}" was not found in the archive` });
     } else if (!IMAGE_EXTENSIONS.includes(extension)) {
-      errors.push({ line: ref.line, message: `Image "${ref.path}" has an unsupported format (use PNG, JPEG, GIF or WebP)` });
+      errors.push({ line: ref.line, message: `Image "${ref.path}" has an unsupported format (use PNG, JPEG, GIF, WebP or HEIC)` });
     } else if (entry.size > MAX_IMAGE_BYTES) {
       errors.push({ line: ref.line, message: `Image "${ref.path}" is too large (max 25 MB)` });
     } else {

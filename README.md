@@ -152,7 +152,7 @@ my-quiz.zip
 
 - A question can also have a hint that appears partway through: `hint:` (text), `hint-image:` (one line per image) and `hint-after:` (seconds; default is half of the time limit). Hint images are added to the collage when the hint appears and count towards the limit of four images.
 - The archive must contain exactly one `.txt` file; image paths are relative to it (a wrapping top-level folder is fine).
-- Images must be PNG, JPEG, GIF or WebP. Large photos are scaled down (longest side 1600 px) in the browser before upload.
+- Images must be PNG, JPEG, GIF, WebP or HEIC/HEIF (iPhone photos; converted to WebP/JPEG in the browser). Large photos are scaled down (longest side 1600 px) in the browser before upload.
 - The archive is unpacked in the browser and images are uploaded one at a time, so the archive size is not limited by the server's request size limit.
 - Exporting a quiz with uploaded images produces the same `.zip` layout; quizzes without uploaded images still export as a plain `.quiz.txt`.
 

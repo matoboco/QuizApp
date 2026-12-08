@@ -2,13 +2,15 @@ import { useRef, useState } from 'react';
 import axios from 'axios';
 import { MAX_QUESTION_IMAGES } from '@shared/types/quiz';
 import { uploadImageApi } from '@/api/quiz.api';
-import { optimizeImage } from '@/lib/imageOptimize';
+import { looksLikeHeic, optimizeImage } from '@/lib/imageOptimize';
 import { resolveImageUrl } from '@/lib/utils';
 import QuestionImages from '@/components/game/common/QuestionImages';
 
 // Limit for the original file; photos are shrunk before upload (the server accepts up to 5 MB).
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+// HEIC/HEIF photos are converted in the browser; listed by extension too because their MIME type is often empty.
+const FILE_INPUT_ACCEPT = [...ACCEPTED_TYPES, 'image/heic', 'image/heif', '.heic', '.heif'].join(',');
 
 interface QuestionImageFieldProps {
   label: string;
@@ -54,8 +56,8 @@ export default function QuestionImageField({
     setIsUploading(true);
     const uploaded: string[] = [];
     for (const file of files) {
-      if (!ACCEPTED_TYPES.includes(file.type)) {
-        problems.push(`${file.name}: unsupported format (use PNG, JPEG, GIF or WebP).`);
+      if (!ACCEPTED_TYPES.includes(file.type) && !looksLikeHeic(file)) {
+        problems.push(`${file.name}: unsupported format (use PNG, JPEG, GIF, WebP or HEIC).`);
         continue;
       }
       if (file.size > MAX_IMAGE_BYTES) {
@@ -65,7 +67,7 @@ export default function QuestionImageField({
       try {
         uploaded.push(await uploadImageApi(await optimizeImage(file)));
       } catch (err) {
-        const message = axios.isAxiosError(err) ? err.response?.data?.error : undefined;
+        const message = axios.isAxiosError(err) ? err.response?.data?.error : (err as Error)?.message;
         problems.push(`${file.name}: ${message || 'upload failed'}`);
       }
     }
@@ -153,7 +155,7 @@ export default function QuestionImageField({
             ref={fileInputRef}
             type="file"
             multiple
-            accept={ACCEPTED_TYPES.join(',')}
+            accept={FILE_INPUT_ACCEPT}
             className="hidden"
             onChange={(e) => {
               void handleFiles(Array.from(e.target.files ?? []));
@@ -193,7 +195,7 @@ export default function QuestionImageField({
       )}
       <p className="mt-1 text-xs text-gray-400">
         {freeSlots > 0
-          ? 'PNG, JPEG, GIF or WebP. Large photos are shrunk before upload; images are cropped around their centre to fit the layout.'
+          ? 'PNG, JPEG, GIF, WebP or HEIC. Large photos are shrunk before upload; images are cropped around their centre to fit the layout.'
           : `The question already has ${MAX_QUESTION_IMAGES} images (question and hint together).`}
       </p>
       {error && <p className="mt-1 text-sm text-red-400">{error}</p>}
