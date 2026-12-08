@@ -6,27 +6,29 @@ import {
   MAX_ANSWERS,
   QUESTION_TYPES,
   MAX_QUESTION_IMAGES,
+  supportsAnswerImages,
 } from '@shared/types';
 import type { QuestionType } from '@shared/types';
 
-export const answerInputSchema = z.object({
-  id: z.string().optional(),
-  text: z
-    .string()
-    .min(1, 'Answer text is required')
-    .max(500, 'Answer text must be at most 500 characters'),
-  isCorrect: z.boolean(),
-  orderIndex: z.number().int().min(0),
-});
-
 // Each image is either an external URL or the path of an image uploaded via /api/uploads
+const imageUrlSchema = z
+  .string()
+  .url('Invalid image URL')
+  .or(z.string().regex(/^\/api\/uploads\/[0-9a-f]{32}$/, 'Invalid image URL'));
+
+export const answerInputSchema = z
+  .object({
+    id: z.string().optional(),
+    // The text may be empty when the answer is a picture (it is then the picture's caption)
+    text: z.string().max(500, 'Answer text must be at most 500 characters'),
+    imageUrl: imageUrlSchema.optional(),
+    isCorrect: z.boolean(),
+    orderIndex: z.number().int().min(0),
+  })
+  .refine((a) => a.text.trim().length > 0 || !!a.imageUrl, { message: 'Answer text or image is required' });
+
 const imageUrlsSchema = z
-  .array(
-    z
-      .string()
-      .url('Invalid image URL')
-      .or(z.string().regex(/^\/api\/uploads\/[0-9a-f]{32}$/, 'Invalid image URL')),
-  )
+  .array(imageUrlSchema)
   .max(MAX_QUESTION_IMAGES, `A question can have at most ${MAX_QUESTION_IMAGES} images`)
   .optional();
 
@@ -85,6 +87,15 @@ export const questionInputSchema = z.object({
     }
     // answers can be empty for number-guess
     return;
+  }
+
+  const imageAnswers = answers.filter((a) => a.imageUrl).length;
+  if (imageAnswers > 0 && !supportsAnswerImages(questionType)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'This question type does not support image answers' });
+  }
+  // Image answers are all-or-nothing: a mix of picture and text answers is not allowed
+  if (imageAnswers > 0 && imageAnswers < answers.length) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Either all answers of a question have an image, or none' });
   }
 
   if (answers.length < MIN_ANSWERS) {

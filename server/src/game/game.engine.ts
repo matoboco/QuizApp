@@ -193,6 +193,7 @@ class GameEngine {
       answers: question.answers.map((a) => ({
         id: a.id,
         text: a.text,
+        imageUrl: a.imageUrl,
         orderIndex: a.orderIndex,
       })),
       questionIndex: state.session.currentQuestionIndex,

@@ -36,6 +36,7 @@ interface AnswerRow {
   id: string;
   question_id: string;
   text: string;
+  image_url: string | null;
   is_correct: number;
   order_index: number;
 }
@@ -63,6 +64,7 @@ function rowToAnswer(row: AnswerRow): Answer {
     id: row.id,
     questionId: row.question_id,
     text: row.text,
+    imageUrl: row.image_url ?? undefined,
     isCorrect: row.is_correct === 1,
     orderIndex: row.order_index,
   };
@@ -333,6 +335,7 @@ export class QuizRepository {
               id: answerId,
               question_id: questionId,
               text: a.text,
+              image_url: a.imageUrl || null,
               is_correct: a.isCorrect ? 1 : 0,
               order_index: a.orderIndex,
             })
@@ -342,6 +345,7 @@ export class QuizRepository {
             id: answerId,
             questionId,
             text: a.text,
+            imageUrl: a.imageUrl || undefined,
             isCorrect: a.isCorrect,
             orderIndex: a.orderIndex,
           });
@@ -378,7 +382,7 @@ export class QuizRepository {
     });
   }
 
-  /** Returns those of the given image URLs that at least one question still uses. */
+  /** Returns those of the given image URLs that at least one question or answer still uses. */
   async findReferencedImageUrls(urls: string[]): Promise<string[]> {
     const db = getKysely();
     const referenced: string[] = [];
@@ -391,7 +395,10 @@ export class QuizRepository {
         .where((eb) => eb.or([eb('image_urls', 'like', pattern), eb('hint_image_urls', 'like', pattern)]))
         .limit(1)
         .executeTakeFirst();
-      if (row) referenced.push(url);
+      const answerRow = row
+        ? undefined
+        : await db.selectFrom('answers').select('id').where('image_url', '=', url).limit(1).executeTakeFirst();
+      if (row || answerRow) referenced.push(url);
     }
     return referenced;
   }

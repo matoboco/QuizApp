@@ -41,6 +41,24 @@ export default function QuizEditorPage({ readOnly: propReadOnly }: { readOnly?: 
     }
   }, [editor, isSaving, isReadOnly]);
 
+  // The preview shows the saved quiz, so pending edits are saved first
+  const handlePreview = useCallback(async () => {
+    if (!isReadOnly && editor.isDirty) {
+      setIsSaving(true);
+      setSaveError(null);
+      try {
+        await editor.save();
+        setLastSaved(new Date());
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : 'Failed to save');
+        return;
+      } finally {
+        setIsSaving(false);
+      }
+    }
+    navigate(`/quiz/${id}/preview`);
+  }, [editor, isReadOnly, navigate, id]);
+
   // Handle back navigation with unsaved changes check
   const handleBack = useCallback(() => {
     if (editor.isDirty && !isReadOnly) {
@@ -146,17 +164,28 @@ export default function QuizEditorPage({ readOnly: propReadOnly }: { readOnly?: 
           )}
         </div>
 
-        {!isReadOnly && (
+        <div className="flex items-center gap-2">
           <Button
-            variant="primary"
+            variant="secondary"
             size="sm"
-            onClick={handleSave}
-            isLoading={isSaving}
-            disabled={!editor.isDirty && !isSaving}
+            onClick={handlePreview}
+            disabled={isSaving || quiz.questions.length === 0}
+            title="Try the quiz out without starting a game"
           >
-            Save
+            Preview
           </Button>
-        )}
+          {!isReadOnly && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSave}
+              isLoading={isSaving}
+              disabled={!editor.isDirty && !isSaving}
+            >
+              Save
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Read-only info banner */}

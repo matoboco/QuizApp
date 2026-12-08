@@ -9,8 +9,8 @@ import {
   Question,
 } from '@shared/types';
 import { Quiz } from '@shared/types';
-import { calculateScore, ScoreBreakdown } from '@shared/types';
-import { checkAnswer } from './answer-checker';
+import { ScoreBreakdown } from '@shared/types';
+import { scoreAnswer } from './answer-checker';
 
 // Data structure for deferred DB writes (batched at end of question)
 export interface PendingAnswerWrite {
@@ -220,38 +220,12 @@ class GameStateManager {
     const player = state.players.find((p) => p.id === playerId);
     if (!player) return undefined;
 
-    // Use answer checker for all question types
-    const { isCorrect, correctRatio } = checkAnswer(question, answerId);
-
-    const isNumberGuess = question.questionType === 'number-guess';
-
-    // Streak logic:
-    // - Normal questions: streak continues only for fully correct (correctRatio === 1.0)
-    // - Number-guess: streak continues if within tolerance (correctRatio > 0),
-    //   but streak does NOT affect scoring (pass 0)
-    const currentStreak = isNumberGuess
-      ? 0 // number-guess: streak not used in scoring
-      : (correctRatio >= 1.0 ? player.streak : 0);
-
-    // Calculate score with correctRatio
-    const scoreBreakdown = calculateScore(
-      isCorrect,
-      timeTaken,
-      question.timeLimit,
-      currentStreak,
-      correctRatio,
-      undefined,
-      isNumberGuess ? { noTimeBonus: true } : undefined
-    );
+    // Same scoring rules as the quiz preview on the client
+    const { breakdown: scoreBreakdown, streak } = scoreAnswer(question, answerId, timeTaken, player.streak);
 
     // Update player state
     player.score += scoreBreakdown.totalPoints;
-    if (isNumberGuess) {
-      // Number-guess: streak continues if answer is within tolerance
-      player.streak = correctRatio > 0 ? player.streak + 1 : 0;
-    } else {
-      player.streak = correctRatio >= 1.0 ? player.streak + 1 : 0;
-    }
+    player.streak = streak;
 
     // Mark leaderboard cache as dirty since score changed
     state._leaderboardDirty = true;
@@ -403,6 +377,7 @@ class GameStateManager {
       return {
         answerId: answer.id,
         answerText: answer.text,
+        answerImageUrl: answer.imageUrl,
         count,
         isCorrect,
         orderIndex: answer.orderIndex,
@@ -441,6 +416,7 @@ class GameStateManager {
         answers: state.currentQuestion.answers.map((a) => ({
           id: a.id,
           text: a.text,
+          imageUrl: a.imageUrl,
           orderIndex: a.orderIndex,
         })),
         ...(revealAnswer && state.currentQuestion.questionType === 'number-guess' ? {
@@ -502,10 +478,13 @@ class GameStateManager {
   }
 
   /**
-   * Images (without hint images) of the question at `index`, if there is one.
+   * Images (question and answer images, without hint images) of the question at `index`, if there is one.
    */
   getQuestionImageUrls(sessionId: string, index: number): string[] {
-    return this.states.get(sessionId)?.questions[index]?.imageUrls ?? [];
+    const question = this.states.get(sessionId)?.questions[index];
+    if (!question) return [];
+    const answerImages = question.answers.map((a) => a.imageUrl).filter((url): url is string => !!url);
+    return [...(question.imageUrls ?? []), ...answerImages];
   }
 
   /**

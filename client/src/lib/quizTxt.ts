@@ -1,5 +1,5 @@
 import type { Quiz, CreateQuestionInput, CreateAnswerInput, QuestionType } from '@shared/types/quiz';
-import { DEFAULT_TIME_LIMIT, DEFAULT_POINTS, MAX_QUESTION_IMAGES, hasHint } from '@shared/types/quiz';
+import { DEFAULT_TIME_LIMIT, DEFAULT_POINTS, MAX_QUESTION_IMAGES, hasHint, supportsAnswerImages } from '@shared/types/quiz';
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -9,6 +9,8 @@ export interface LocalImageRef {
   /** Position within the question's `imageUrls` (or `hintImageUrls` when `hint` is set). */
   imageIndex: number;
   hint: boolean;
+  /** Set when the file is the picture of this answer instead of a question/hint image. */
+  answerIndex?: number;
   line: number;
   path: string;
 }
@@ -18,7 +20,7 @@ export interface ParsedQuiz {
   description?: string;
   questions: CreateQuestionInput[];
   /**
-   * Entries of `imageUrls` / `hintImageUrls` that are still file paths relative to the quiz text
+   * Entries of `imageUrls` / `hintImageUrls` / answer `imageUrl` that are still file paths relative to the quiz text
    * file. They must be resolved (see quizArchive.ts) before the quiz is saved.
    */
   localImages: LocalImageRef[];
@@ -95,12 +97,15 @@ export function serializeQuizTxt(quiz: Quiz, imagePaths?: Map<string, string | n
       const sortedAnswers = [...q.answers].sort((a, b) => a.orderIndex - b.orderIndex);
 
       for (const a of sortedAnswers) {
+        // A picture answer is written like a Markdown image: ![caption](path or URL)
+        const image = a.imageUrl ? (imagePaths?.has(a.imageUrl) ? imagePaths.get(a.imageUrl) : a.imageUrl) : undefined;
+        const content = image ? `![${a.text.replace(/[\[\]]/g, '')}](${image})` : a.text;
         if (q.questionType === 'ordering') {
-          lines.push(`${a.orderIndex + 1}. ${a.text}`);
+          lines.push(`${a.orderIndex + 1}. ${content}`);
         } else if (a.isCorrect) {
-          lines.push(`* ${a.text}`);
+          lines.push(`* ${content}`);
         } else {
-          lines.push(`- ${a.text}`);
+          lines.push(`- ${content}`);
         }
       }
     }
@@ -155,6 +160,16 @@ export function parseQuizTxt(input: string): ParseResult {
         errors.push({ line: lineNum, message: `Question "${currentQuestion.text}" (number-guess) requires a tolerance: value` });
       }
     } else {
+      const imageAnswers = currentAnswers.filter((a) => a.imageUrl).length;
+      if (imageAnswers > 0 && !supportsAnswerImages(qType)) {
+        errors.push({ line: lineNum, message: `Question "${currentQuestion.text}" (${qType}) cannot have picture answers` });
+      } else if (imageAnswers > 0 && imageAnswers < currentAnswers.length) {
+        errors.push({
+          line: lineNum,
+          message: `Question "${currentQuestion.text}" mixes picture and text answers: either all answers are pictures or none`,
+        });
+      }
+
       if (currentAnswers.length < 2) {
         errors.push({ line: lineNum, message: `Question "${currentQuestion.text}" must have at least 2 answers` });
       }
@@ -207,6 +222,35 @@ export function parseQuizTxt(input: string): ParseResult {
     questionIndex++;
     currentQuestion = null;
     currentAnswers = [];
+  }
+
+  /**
+   * Turns the content of an answer line into an answer. `![caption](image)`
+   * makes a picture answer; a path instead of a URL is resolved from the archive.
+   */
+  function pushAnswer(content: string, isCorrect: boolean, lineNum: number) {
+    const answer: CreateAnswerInput = { text: content, isCorrect, orderIndex: currentAnswers.length };
+    const imageMatch = content.match(/^!\[([^\]]*)\]\((.+)\)$/);
+    if (imageMatch) {
+      const image = imageMatch[2].trim();
+      answer.text = imageMatch[1].trim();
+      if (!image) {
+        errors.push({ line: lineNum, message: 'Answer image cannot be empty' });
+        return;
+      }
+      if (/^https?:\/\//i.test(image)) {
+        try {
+          new URL(image);
+        } catch {
+          errors.push({ line: lineNum, message: `Invalid image URL: "${image}"` });
+          return;
+        }
+      } else {
+        localImages.push({ questionIndex, imageIndex: 0, hint: false, answerIndex: currentAnswers.length, line: lineNum, path: image });
+      }
+      answer.imageUrl = image;
+    }
+    currentAnswers.push(answer);
   }
 
   for (let i = 0; i < rawLines.length; i++) {
@@ -396,11 +440,7 @@ export function parseQuizTxt(input: string): ParseResult {
         errors.push({ line: lineNum, message: 'Answer text cannot be empty' });
         continue;
       }
-      currentAnswers.push({
-        text,
-        isCorrect: true,
-        orderIndex: currentAnswers.length,
-      });
+      pushAnswer(text, true, lineNum);
       continue;
     }
 
@@ -416,11 +456,7 @@ export function parseQuizTxt(input: string): ParseResult {
         errors.push({ line: lineNum, message: 'Answer text cannot be empty' });
         continue;
       }
-      currentAnswers.push({
-        text,
-        isCorrect: false,
-        orderIndex: currentAnswers.length,
-      });
+      pushAnswer(text, false, lineNum);
       continue;
     }
 
@@ -437,11 +473,8 @@ export function parseQuizTxt(input: string): ParseResult {
         errors.push({ line: lineNum, message: 'Answer text cannot be empty' });
         continue;
       }
-      currentAnswers.push({
-        text,
-        isCorrect: true, // ordering answers are all "correct" positionally
-        orderIndex: currentAnswers.length,
-      });
+      // ordering answers are all "correct" positionally
+      pushAnswer(text, true, lineNum);
       continue;
     }
 

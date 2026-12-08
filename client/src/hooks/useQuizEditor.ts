@@ -9,7 +9,7 @@ import type {
   CreateAnswerInput,
   QuestionType,
 } from '@shared/types/quiz';
-import { DEFAULT_TIME_LIMIT, DEFAULT_POINTS, DEFAULT_TOLERANCE, hasHint } from '@shared/types/quiz';
+import { DEFAULT_TIME_LIMIT, DEFAULT_POINTS, DEFAULT_TOLERANCE, hasHint, hasImageAnswers } from '@shared/types/quiz';
 
 function generateId(prefix: string): string {
   return prefix + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
@@ -86,9 +86,13 @@ function validateQuiz(quiz: Quiz): ValidationErrors {
         qErrors.push('Tolerance must be a positive number');
       }
     } else {
-      const emptyAnswers = q.answers.filter((a) => !a.text.trim());
-      if (emptyAnswers.length > 0) {
-        qErrors.push('All answers must have text');
+      if (hasImageAnswers(q)) {
+        // Picture answers are all-or-nothing; the text is only a caption
+        if (q.answers.some((a) => !a.imageUrl)) {
+          qErrors.push('Every answer needs a picture (or switch the answers back to text)');
+        }
+      } else if (q.answers.some((a) => !a.text.trim())) {
+        qErrors.push('All answers must have text or a picture');
       }
 
       const correctCount = q.answers.filter((a) => a.isCorrect).length;
@@ -351,6 +355,7 @@ export function useQuizEditor(quizId: string, options?: UseQuizEditorOptions): U
           (a): CreateAnswerInput => ({
             id: a.id,
             text: a.text,
+            imageUrl: a.imageUrl,
             isCorrect: a.isCorrect,
             orderIndex: a.orderIndex,
           })

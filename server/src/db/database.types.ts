@@ -71,6 +71,7 @@ export interface AnswersTable {
   id: string;
   question_id: string;
   text: string;
+  image_url: string | null;
   is_correct: number;
   order_index: number;
 }

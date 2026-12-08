@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { AnswerDistribution } from '@shared/types/game';
 import { ANSWER_COLORS } from '@/lib/constants';
+import { resolveImageUrl } from '@/lib/utils';
 
 interface AnswerDistributionChartProps {
   distribution: AnswerDistribution[];
@@ -74,6 +75,14 @@ export default function AnswerDistributionChart({
               <div
                 className="mt-3 text-center px-1 w-full"
               >
+                {item.answerImageUrl && (
+                  <img
+                    src={resolveImageUrl(item.answerImageUrl)}
+                    alt={item.answerText || 'Answer image'}
+                    className="mx-auto mb-1 h-16 w-full max-w-[7rem] rounded-lg object-cover object-center border-2"
+                    style={{ borderColor: color }}
+                  />
+                )}
                 <p
                   className="font-semibold text-sm md:text-base leading-tight truncate"
                   style={{ color }}

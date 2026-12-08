@@ -1,10 +1,11 @@
 import { useState, useCallback } from 'react';
-import { cn } from '@/lib/utils';
+import { cn, resolveImageUrl } from '@/lib/utils';
 import { useSound } from '@/context/SoundContext';
 
 interface AnswerOption {
   id: string;
   text: string;
+  imageUrl?: string;
   orderIndex: number;
 }
 
@@ -82,6 +83,15 @@ export default function OrderingGrid({
             <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
               {index + 1}
             </div>
+
+            {item.imageUrl && (
+              <img
+                src={resolveImageUrl(item.imageUrl)}
+                alt={item.text || 'Answer image'}
+                draggable={false}
+                className="h-16 w-24 flex-shrink-0 rounded-lg object-cover object-center bg-black/20"
+              />
+            )}
 
             {/* Item text */}
             <span className="flex-1 text-white font-display font-semibold text-base leading-snug">

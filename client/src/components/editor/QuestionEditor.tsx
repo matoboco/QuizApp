@@ -1,5 +1,7 @@
 import type { Question, Answer, QuestionType } from '@shared/types/quiz';
-import { DEFAULT_TOLERANCE, MAX_QUESTION_IMAGES, hasHint, effectiveHintDelay } from '@shared/types/quiz';
+import { useState } from 'react';
+import { DEFAULT_TOLERANCE, MAX_QUESTION_IMAGES, hasHint, effectiveHintDelay, hasImageAnswers, supportsAnswerImages } from '@shared/types/quiz';
+import { cn } from '@/lib/utils';
 import AnswerEditor from './AnswerEditor';
 import TimeLimitSlider from './TimeLimitSlider';
 import QuestionTypeSelector from './QuestionTypeSelector';
@@ -37,6 +39,21 @@ export default function QuestionEditor({
   const isNumberGuess = question.questionType === 'number-guess';
   const imageUrls = question.imageUrls ?? [];
   const hintImageUrls = question.hintImageUrls ?? [];
+
+  // Picture answers are all-or-nothing per question. The mode is on as soon as one answer has
+  // an image; until then it is remembered here for the question being edited.
+  const [imageModeQuestionId, setImageModeQuestionId] = useState<string | null>(null);
+  const canUseAnswerImages = supportsAnswerImages(question.questionType);
+  const answerImageMode = canUseAnswerImages && (hasImageAnswers(question) || imageModeQuestionId === question.id);
+
+  const setAnswerImageMode = (enabled: boolean) => {
+    setImageModeQuestionId(enabled ? question.id : null);
+    if (!enabled) {
+      question.answers.forEach((answer, answerIndex) => {
+        if (answer.imageUrl) onAnswerChange(answerIndex, { imageUrl: undefined });
+      });
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -245,6 +262,36 @@ export default function QuestionEditor({
           )}
         </div>
 
+        {canUseAnswerImages && (
+          <div className="mb-3">
+            <div className="inline-flex rounded-lg border border-primary-500/30 overflow-hidden">
+              {[
+                { label: 'Text answers', value: false },
+                { label: 'Picture answers', value: true },
+              ].map((option) => (
+                <button
+                  key={option.label}
+                  type="button"
+                  onClick={() => answerImageMode !== option.value && setAnswerImageMode(option.value)}
+                  className={cn(
+                    'px-3 py-1.5 text-sm font-semibold transition-colors',
+                    answerImageMode === option.value
+                      ? 'bg-primary-500 text-gray-900'
+                      : 'bg-cyber-surface text-gray-300 hover:text-white'
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            {answerImageMode && (
+              <p className="mt-1 text-xs text-gray-400">
+                Every answer needs a picture; the text is an optional caption. Pictures are cropped around their centre.
+              </p>
+            )}
+          </div>
+        )}
+
         {isOrdering && (
           <p className="text-xs text-gray-500 mb-2">
             The order below defines the correct answer. Players will see items shuffled.
@@ -258,6 +305,7 @@ export default function QuestionEditor({
               answer={answer}
               index={answerIndex}
               questionType={question.questionType}
+              imageMode={answerImageMode}
               onChange={(data) => onAnswerChange(answerIndex, data)}
               onRemove={() => onRemoveAnswer(answerIndex)}
               canRemove={canRemoveAnswer}

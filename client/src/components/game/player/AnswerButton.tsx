@@ -1,9 +1,11 @@
 import { cn, isLightColor } from '@/lib/utils';
 import { useSound } from '@/context/SoundContext';
 import type { AnswerShape } from '@shared/types/quiz';
+import AnswerImage from '@/components/game/common/AnswerImage';
 
 interface AnswerButtonProps {
   text: string;
+  imageUrl?: string;
   color: string;
   shape: AnswerShape;
   isSelected: boolean;
@@ -71,6 +73,7 @@ function ShapeIcon({ shape, className }: { shape: AnswerShape; className?: strin
 
 export default function AnswerButton({
   text,
+  imageUrl,
   color,
   shape,
   isSelected,
@@ -85,8 +88,8 @@ export default function AnswerButton({
       onClick={() => { play('click'); onClick(); }}
       disabled={isDisabled}
       className={cn(
-        'relative w-full h-full min-h-[100px] rounded-xl p-4',
-        'flex items-center gap-3 md:gap-4',
+        'relative w-full h-full rounded-xl',
+        imageUrl ? 'min-h-[130px] overflow-hidden' : 'min-h-[100px] p-4 flex items-center gap-3 md:gap-4',
         'font-display font-bold text-lg md:text-xl',
         light ? 'text-gray-900' : 'text-white',
         'transition-all duration-200 active:scale-[0.97]',
@@ -100,12 +103,23 @@ export default function AnswerButton({
         backgroundColor: color,
         animationDelay: `${index * 75}ms`,
       }}
-      aria-label={`Answer ${index + 1}: ${text}`}
+      aria-label={`Answer ${index + 1}: ${text || 'image'}`}
     >
-      <ShapeIcon shape={shape} className={light ? 'text-gray-900/70' : 'text-white/80'} />
-      <span className="flex-1 text-left leading-snug line-clamp-3">
-        {text}
-      </span>
+      {imageUrl ? (
+        <>
+          <AnswerImage url={imageUrl} caption={text} />
+          <span className="absolute top-0 left-0 rounded-br-xl p-1.5" style={{ backgroundColor: color }}>
+            <ShapeIcon shape={shape} className={cn('!w-6 !h-6', light ? 'text-gray-900/70' : 'text-white/90')} />
+          </span>
+        </>
+      ) : (
+        <>
+          <ShapeIcon shape={shape} className={light ? 'text-gray-900/70' : 'text-white/80'} />
+          <span className="flex-1 text-left leading-snug line-clamp-3">
+            {text}
+          </span>
+        </>
+      )}
       {isSelected && (
         <div className={cn('absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center animate-bounce-in', light ? 'bg-gray-900' : 'bg-white')}>
           <svg

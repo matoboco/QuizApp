@@ -3,10 +3,12 @@ import { cn, isLightColor } from '@/lib/utils';
 import { useSound } from '@/context/SoundContext';
 import { ANSWER_COLORS, ANSWER_SHAPES } from '@/lib/constants';
 import type { AnswerShape } from '@shared/types/quiz';
+import AnswerImage from '@/components/game/common/AnswerImage';
 
 interface AnswerOption {
   id: string;
   text: string;
+  imageUrl?: string;
   orderIndex: number;
 }
 
@@ -85,6 +87,7 @@ export default function MultiSelectGrid({
   const { play } = useSound();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const sorted = [...answers].sort((a, b) => a.orderIndex - b.orderIndex);
+  const withImages = sorted.some((a) => a.imageUrl);
 
   const toggleAnswer = (id: string) => {
     if (submitted || disabled) return;
@@ -108,7 +111,7 @@ export default function MultiSelectGrid({
 
   return (
     <div className="flex flex-col w-full h-full p-3 md:p-4">
-      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+      <div className={cn('flex-1 grid gap-3 md:gap-4', withImages ? 'grid-cols-2 auto-rows-fr' : 'grid-cols-1 sm:grid-cols-2')}>
         {sorted.map((answer, index) => {
           const color = ANSWER_COLORS[index % ANSWER_COLORS.length];
           const shape = ANSWER_SHAPES[index % ANSWER_SHAPES.length] as AnswerShape;
@@ -121,8 +124,8 @@ export default function MultiSelectGrid({
               onClick={() => toggleAnswer(answer.id)}
               disabled={submitted || disabled}
               className={cn(
-                'relative w-full min-h-[80px] rounded-xl p-4',
-                'flex items-center gap-3 md:gap-4',
+                'relative w-full rounded-xl',
+                answer.imageUrl ? 'min-h-[110px] overflow-hidden' : 'min-h-[80px] p-4 flex items-center gap-3 md:gap-4',
                 'font-display font-bold text-lg md:text-xl',
                 light ? 'text-gray-900' : 'text-white',
                 'transition-all duration-200 active:scale-[0.97]',
@@ -133,17 +136,31 @@ export default function MultiSelectGrid({
               )}
               style={{ backgroundColor: color }}
             >
-              <ShapeIcon shape={shape} className={light ? 'text-gray-900/70' : 'text-white/80'} />
-              <span className="flex-1 text-left leading-snug line-clamp-3">
-                {answer.text}
-              </span>
+              {answer.imageUrl ? (
+                <>
+                  <AnswerImage url={answer.imageUrl} caption={answer.text} />
+                  <span className="absolute top-0 left-0 rounded-br-xl p-1.5" style={{ backgroundColor: color }}>
+                    <ShapeIcon shape={shape} className={cn('!w-6 !h-6', light ? 'text-gray-900/70' : 'text-white/90')} />
+                  </span>
+                </>
+              ) : (
+                <>
+                  <ShapeIcon shape={shape} className={light ? 'text-gray-900/70' : 'text-white/80'} />
+                  <span className="flex-1 text-left leading-snug line-clamp-3">
+                    {answer.text}
+                  </span>
+                </>
+              )}
               {/* Checkbox indicator */}
               <div
                 className={cn(
                   'w-7 h-7 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-colors',
+                  answer.imageUrl && 'absolute top-2.5 right-2.5 shadow',
                   isChecked
                     ? light ? 'bg-gray-900 border-gray-900' : 'bg-white border-white'
-                    : light ? 'bg-gray-900/10 border-gray-900/50' : 'bg-white/10 border-white/50'
+                    : answer.imageUrl
+                      ? 'bg-black/50 border-white'
+                      : light ? 'bg-gray-900/10 border-gray-900/50' : 'bg-white/10 border-white/50'
                 )}
               >
                 {isChecked && (

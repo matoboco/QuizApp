@@ -35,12 +35,15 @@ server {
     }
 
     # SPA fallback - serve index.html for all non-file routes
+    # index.html (and other unhashed files such as the logo) must be revalidated on
+    # every visit, otherwise browsers keep showing the previous version after a deploy.
     location ${BASE_PATH}/ {
+        add_header Cache-Control "no-cache";
         try_files $uri $uri/ ${BASE_PATH}/index.html;
     }
 
-    # Cache static assets
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+    # Build output has content hashes in its file names, so it can be cached forever
+    location ${BASE_PATH}/assets/ {
         expires 1y;
         add_header Cache-Control "public, immutable";
     }

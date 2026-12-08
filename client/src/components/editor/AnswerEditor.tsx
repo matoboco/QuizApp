@@ -1,11 +1,15 @@
 import type { Answer, QuestionType } from '@shared/types/quiz';
 import { ANSWER_COLORS, ANSWER_SHAPES } from '@shared/types/quiz';
-import { cn, isLightColor } from '@/lib/utils';
+import { useRef, useState } from 'react';
+import { cn, isLightColor, resolveImageUrl } from '@/lib/utils';
+import { IMAGE_FILE_ACCEPT, uploadImageFile } from '@/lib/imageUpload';
 
 interface AnswerEditorProps {
   answer: Answer;
   index: number;
   questionType: QuestionType;
+  /** The question's answers are pictures: this answer needs an image, its text is an optional caption */
+  imageMode?: boolean;
   onChange: (data: Partial<Answer>) => void;
   onRemove: () => void;
   canRemove: boolean;
@@ -72,6 +76,7 @@ export default function AnswerEditor({
   answer,
   index,
   questionType,
+  imageMode = false,
   onChange,
   onRemove,
   canRemove,
@@ -83,6 +88,23 @@ export default function AnswerEditor({
   const isTrueFalse = questionType === 'true-false';
 
   const light = isLightColor(color);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const handleFile = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadError(null);
+    setIsUploading(true);
+    try {
+      onChange({ imageUrl: await uploadImageFile(file) });
+    } catch (err) {
+      setUploadError((err as Error).message);
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   return (
     <div
@@ -115,6 +137,45 @@ export default function AnswerEditor({
         </div>
       )}
 
+      {/* Picture of an image answer */}
+      {imageMode && (
+        <div className={cn('mb-3', isOrdering ? 'ml-8 mr-8' : 'mr-8')}>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={IMAGE_FILE_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              void handleFile(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            title={answer.imageUrl ? 'Replace image' : 'Upload image'}
+            className={cn(
+              'relative block w-full h-28 rounded-lg overflow-hidden border-2 transition-colors',
+              answer.imageUrl ? 'border-solid' : 'border-dashed',
+              light ? 'border-gray-900/40 text-gray-900/70 hover:border-gray-900' : 'border-white/50 text-white/80 hover:border-white'
+            )}
+          >
+            {answer.imageUrl ? (
+              <img src={resolveImageUrl(answer.imageUrl)} alt="" className="absolute inset-0 w-full h-full object-cover object-center" />
+            ) : (
+              <span className="text-sm font-semibold">{isUploading ? 'Uploading…' : '+ Upload image'}</span>
+            )}
+            {answer.imageUrl && isUploading && (
+              <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-semibold text-white">Uploading…</span>
+            )}
+          </button>
+          {uploadError && (
+            <p className="mt-1 rounded bg-black/60 px-2 py-1 text-xs text-white">{uploadError}</p>
+          )}
+        </div>
+      )}
+
       {/* Shape icon and text input */}
       <div className="flex items-start gap-3 flex-1">
         {!isOrdering && (
@@ -124,7 +185,7 @@ export default function AnswerEditor({
           type="text"
           value={answer.text}
           onChange={(e) => onChange({ text: e.target.value })}
-          placeholder={isOrdering ? `Item ${index + 1}` : `Answer ${index + 1}`}
+          placeholder={imageMode ? 'Caption (optional)' : isOrdering ? `Item ${index + 1}` : `Answer ${index + 1}`}
           className={cn(
             'flex-1 bg-transparent border-0 border-b font-medium focus:ring-0 outline-none text-sm pb-1',
             light

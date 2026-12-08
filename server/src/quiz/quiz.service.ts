@@ -4,6 +4,15 @@ import { NotFoundError, ForbiddenError, BadRequestError } from '../middleware/er
 import { CreateQuizInput, UpdateQuizInput } from './quiz.validation';
 import { removeUnreferencedImages } from '../upload/upload.service';
 
+/** Every image a quiz uses: question, hint and answer images. */
+function quizImageUrls(quiz: Quiz): Array<string | undefined> {
+  return quiz.questions.flatMap((q) => [
+    ...(q.imageUrls ?? []),
+    ...(q.hintImageUrls ?? []),
+    ...q.answers.map((a) => a.imageUrl),
+  ]);
+}
+
 class QuizService {
   async createQuiz(hostId: string, data: CreateQuizInput): Promise<Quiz> {
     return quizRepository.create({
@@ -50,7 +59,7 @@ class QuizService {
     if (data.questions) {
       await quizRepository.replaceQuestions(quizId, data.questions);
       // Drop uploaded images that the edit removed or replaced
-      await removeUnreferencedImages(quiz.questions.flatMap((q) => [...(q.imageUrls ?? []), ...(q.hintImageUrls ?? [])]));
+      await removeUnreferencedImages(quizImageUrls(quiz));
     }
 
     // Update quiz metadata fields (title, description, isPublished)
@@ -74,7 +83,7 @@ class QuizService {
     }
 
     await quizRepository.delete(quizId);
-    await removeUnreferencedImages(quiz.questions.flatMap((q) => [...(q.imageUrls ?? []), ...(q.hintImageUrls ?? [])]));
+    await removeUnreferencedImages(quizImageUrls(quiz));
   }
 
   async getQuizForGame(quizId: string): Promise<Quiz> {
@@ -139,6 +148,7 @@ class QuizService {
         tolerance: q.tolerance,
         answers: q.answers.map((a) => ({
           text: a.text,
+          imageUrl: a.imageUrl,
           isCorrect: a.isCorrect,
           orderIndex: a.orderIndex,
         })),

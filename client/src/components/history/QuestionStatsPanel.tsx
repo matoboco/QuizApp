@@ -1,5 +1,6 @@
 import type { QuestionStats } from '@shared/types';
 import { ANSWER_COLORS } from '@/lib/constants';
+import { resolveImageUrl } from '@/lib/utils';
 
 interface QuestionStatsPanelProps {
   stats: QuestionStats;
@@ -50,7 +51,14 @@ export default function QuestionStatsPanel({ stats }: QuestionStatsPanelProps) {
           return (
             <div key={answer.answerId}>
               <div className="flex items-center justify-between mb-1">
-                <span className={`text-sm ${answer.isCorrect ? 'font-medium text-neon-green' : 'text-gray-300'}`}>
+                <span className={`flex items-center gap-2 text-sm ${answer.isCorrect ? 'font-medium text-neon-green' : 'text-gray-300'}`}>
+                  {answer.imageUrl && (
+                    <img
+                      src={resolveImageUrl(answer.imageUrl)}
+                      alt={answer.text || 'Answer image'}
+                      className="h-10 w-14 rounded object-cover object-center bg-black/20"
+                    />
+                  )}
                   {answer.text}
                   {answer.isCorrect && (
                     <span className="ml-2 text-neon-green">✓</span>

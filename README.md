@@ -22,7 +22,9 @@ See [all screenshots](docs/SCREENSHOTS.md) for a complete walkthrough of every s
   - **Number Guess** - player types a number; scored by distance from the correct answer within a tolerance range
 - Configurable time limit per question (5-120 seconds)
 - Optional description/hint text per question (shown to players below question)
-- Optional image URL for questions
+- Up to four images per question (uploaded or by URL), plus an optional timed hint (text and/or images)
+- **Picture answers** — in multiple choice, multi select and ordering questions the answers can be pictures instead of text (with an optional caption). It is all or nothing: a question's answers are either all pictures or all text
+- **Quiz preview** — try a quiz out without starting a game: the big screen and a player's phone side by side, with simulated players, the real timers, hints and scoring. Open it with **Preview** in the quiz editor or in a quiz card's `⋯` menu; nothing is saved and nobody can join
 - 8 distinct answer colors and shapes for multi-select/ordering questions
 - **Public / Private** quiz visibility — public quizzes are visible to all users, private quizzes are only visible to the owner
 - **Quiz duplication** — duplicate your own or any public quiz to create an editable copy
@@ -150,6 +152,7 @@ my-quiz.zip
     └── wall.png
 ```
 
+- An answer can be a picture: write it as `![caption](images/file.jpg)` (the caption may be empty: `![](images/file.jpg)`; a URL works too), e.g. `* ![](images/paris.jpg)`. Either all answers of a question are pictures or none; true/false questions cannot have them.
 - A question can also have a hint that appears partway through: `hint:` (text), `hint-image:` (one line per image) and `hint-after:` (seconds; default is half of the time limit). Hint images are added to the collage when the hint appears and count towards the limit of four images.
 - The archive must contain exactly one `.txt` file; image paths are relative to it (a wrapping top-level folder is fine).
 - Images must be PNG, JPEG, GIF, WebP or HEIC/HEIF (iPhone photos; converted to WebP/JPEG in the browser). Large photos are scaled down (longest side 1600 px) in the browser before upload.

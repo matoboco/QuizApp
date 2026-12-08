@@ -49,6 +49,7 @@ export interface QuestionStats {
 export interface AnswerStat {
   answerId: string;
   text: string;
+  imageUrl?: string;
   count: number;
   isCorrect: boolean;
 }

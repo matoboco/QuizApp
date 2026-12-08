@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import type { Question } from '@shared/types/quiz';
 import { ANSWER_COLORS, ANSWER_SHAPES } from '@/lib/constants';
-import { cn, isLightColor } from '@/lib/utils';
+import { cn, isLightColor, resolveImageUrl } from '@/lib/utils';
+import AnswerImage from '@/components/game/common/AnswerImage';
 import QuestionImages, { preloadImages } from '@/components/game/common/QuestionImages';
 import HintBanner from '@/components/game/common/HintBanner';
 import CountdownTimer from './CountdownTimer';
@@ -21,6 +22,7 @@ const QUESTION_TYPE_LABELS: Record<string, string> = {
   'true-false': 'True / False',
   'multi-select': 'Multi Select',
   'ordering': 'Ordering',
+  'number-guess': 'Number Guess',
 };
 
 function ShapeIcon({ shape, className }: { shape: string; className?: string }) {
@@ -101,6 +103,14 @@ export default function QuestionPhase({
   const gridCols = sortedAnswers.length <= 2 ? 'grid-cols-1' : 'grid-cols-2';
   const gridRows = sortedAnswers.length <= 2 ? 'grid-rows-2' : sortedAnswers.length <= 4 ? 'grid-rows-2' : '';
 
+  // Picture answers: one row next to the question's own images, otherwise a 2x2 / 4-column grid
+  const withImages = sortedAnswers.some((a) => a.imageUrl);
+  const count = sortedAnswers.length;
+  const imageGridCols =
+    count <= 3 ? (count === 2 ? 'grid-cols-2' : 'grid-cols-3')
+    : count === 4 ? (imageUrls.length > 0 ? 'grid-cols-4' : 'grid-cols-2')
+    : 'grid-cols-4';
+
   return (
     <div className="flex flex-col h-full">
       {/* Top bar: question number + type badge + timer */}
@@ -160,8 +170,43 @@ export default function QuestionPhase({
                   <div className={cn('w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg flex-shrink-0', light ? 'bg-gray-900/15 text-gray-900' : 'bg-white/20 text-white')}>
                     {idx + 1}
                   </div>
+                  {answer.imageUrl && (
+                    <img
+                      src={resolveImageUrl(answer.imageUrl)}
+                      alt={answer.text || 'Answer image'}
+                      className="h-20 w-32 flex-shrink-0 rounded-lg object-cover object-center bg-black/20"
+                    />
+                  )}
                   <span className={cn('font-bold text-lg md:text-xl lg:text-2xl leading-snug', light ? 'text-gray-900' : 'text-white')}>
                     {answer.text}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : withImages ? (
+          /* Picture answers: framed tiles in the answer's colour */
+          <div className={`max-w-6xl mx-auto grid ${imageGridCols} auto-rows-fr gap-3 pb-20`}>
+            {sortedAnswers.map((answer, idx) => {
+              const color = ANSWER_COLORS[idx % ANSWER_COLORS.length];
+              const shape = ANSWER_SHAPES[idx % ANSWER_SHAPES.length];
+              const light = isLightColor(color);
+
+              return (
+                <div
+                  key={answer.id}
+                  className="relative overflow-hidden rounded-xl shadow-lg animate-slide-up"
+                  style={{
+                    // Shorter when the question's own images share the screen
+                    minHeight: imageUrls.length > 0 ? 'clamp(8rem, 20vh, 14rem)' : 'clamp(10rem, 28vh, 20rem)',
+                    backgroundColor: color,
+                    animationDelay: `${idx * 0.1}s`,
+                    animationFillMode: 'both',
+                  }}
+                >
+                  {answer.imageUrl && <AnswerImage url={answer.imageUrl} caption={answer.text} />}
+                  <span className="absolute top-0 left-0 rounded-br-xl p-2" style={{ backgroundColor: color }}>
+                    <ShapeIcon shape={shape} className={cn('w-7 h-7', light ? 'text-gray-900/70' : 'text-white/90')} />
                   </span>
                 </div>
               );

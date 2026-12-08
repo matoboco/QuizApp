@@ -48,7 +48,10 @@ export interface Question {
 export interface Answer {
   id: string;
   questionId: string;
+  /** May be empty when the answer is an image */
   text: string;
+  /** Picture shown as the answer; `text`, if any, is its caption */
+  imageUrl?: string;
   isCorrect: boolean;
   orderIndex: number;
 }
@@ -86,6 +89,7 @@ export interface CreateQuestionInput {
 export interface CreateAnswerInput {
   id?: string;
   text: string;
+  imageUrl?: string;
   isCorrect: boolean;
   orderIndex: number;
 }
@@ -111,6 +115,16 @@ export const MIN_ANSWERS = 2;
 export const MAX_ANSWERS = 8;
 export const QUESTION_TYPES: QuestionType[] = ['multiple-choice', 'true-false', 'multi-select', 'ordering', 'number-guess'];
 export const DEFAULT_TOLERANCE = 100;
+
+/** Question types whose answers may be pictures. */
+export function supportsAnswerImages(questionType: QuestionType): boolean {
+  return questionType === 'multiple-choice' || questionType === 'multi-select' || questionType === 'ordering';
+}
+
+/** True when the question's answers are pictures (then every answer must have one). */
+export function hasImageAnswers(q: { answers: { imageUrl?: string }[] }): boolean {
+  return q.answers.some((a) => !!a.imageUrl);
+}
 
 /** Whether a question has a hint, and when (seconds into the question) it is revealed. */
 export function hasHint(q: { hintText?: string; hintImageUrls?: string[] }): boolean {

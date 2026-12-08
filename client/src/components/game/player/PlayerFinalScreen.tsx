@@ -9,6 +9,8 @@ interface PlayerFinalScreenProps {
   rank: number;
   totalScore: number;
   nickname: string;
+  /** Quiz preview: there is no game to join again */
+  preview?: boolean;
 }
 
 function TrophyIcon({ rank }: { rank: number }) {
@@ -60,6 +62,7 @@ export default function PlayerFinalScreen({
   rank,
   totalScore,
   nickname,
+  preview = false,
 }: PlayerFinalScreenProps) {
   const navigate = useNavigate();
   const { play } = useSound();
@@ -123,14 +126,16 @@ export default function PlayerFinalScreen({
       </div>
 
       {/* Play Again button */}
-      <Button
-        variant="primary"
-        size="lg"
-        onClick={() => navigate('/play')}
-        className="mt-10 text-xl px-10 py-4 rounded-xl"
-      >
-        Play Again
-      </Button>
+      {!preview && (
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={() => navigate('/play')}
+          className="mt-10 text-xl px-10 py-4 rounded-xl"
+        >
+          Play Again
+        </Button>
+      )}
     </div>
   );
 }

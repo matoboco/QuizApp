@@ -137,6 +137,7 @@ export class PlayerAnswerRepository {
       .select([
         'a.id as answer_id',
         'a.text as answer_text',
+        'a.image_url as answer_image_url',
         sql<number>`COUNT(pa.id)`.as('count'),
         'a.is_correct',
         'a.order_index',
@@ -147,6 +148,7 @@ export class PlayerAnswerRepository {
     return rows.map((row) => ({
       answerId: row.answer_id,
       answerText: row.answer_text,
+      answerImageUrl: row.answer_image_url ?? undefined,
       count: Number(row.count),
       isCorrect: row.is_correct === 1,
       orderIndex: row.order_index,

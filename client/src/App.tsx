@@ -20,6 +20,8 @@ import QuizHistoryPage from '@/pages/history/QuizHistoryPage';
 import GameHistoryPage from '@/pages/history/GameHistoryPage';
 import SharedGamePage from '@/pages/history/SharedGamePage';
 import DisplayPage from '@/pages/display/DisplayPage';
+import QuizPreviewPage from '@/pages/host/QuizPreviewPage';
+import PreviewFramePage from '@/pages/host/PreviewFramePage';
 import Snowfall from '@/components/effects/Snowfall';
 
 function App() {
@@ -42,6 +44,9 @@ function App() {
             {/* Public display route (no auth required) */}
             <Route path="/display" element={<DisplayPage />} />
 
+            {/* Screens embedded in the quiz preview; they only render what the preview page sends them */}
+            <Route path="/preview-frame/:role" element={<PreviewFramePage />} />
+
             {/* Public shared game history */}
             <Route path="/shared/:shareToken" element={<SharedGamePage />} />
 
@@ -53,6 +58,7 @@ function App() {
                 <Route path="/quiz/:id/view" element={<QuizEditorPage readOnly />} />
               </Route>
               <Route path="/host/:sessionId" element={<HostGamePage />} />
+              <Route path="/quiz/:id/preview" element={<QuizPreviewPage />} />
 
               {/* History routes */}
               <Route path="/quiz/:quizId/history" element={<QuizHistoryPage />} />

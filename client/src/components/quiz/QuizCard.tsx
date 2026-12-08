@@ -14,10 +14,12 @@ interface QuizCardProps {
 }
 
 function QuizCardMenu({
+  onPreview,
   onExport,
   onDuplicate,
   onDelete,
 }: {
+  onPreview?: () => void;
   onExport?: () => void;
   onDuplicate?: () => void;
   onDelete?: () => void;
@@ -39,6 +41,18 @@ function QuizCardMenu({
         <>
           <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} />
           <div className="absolute right-0 bottom-full z-20 mb-1 w-40 bg-cyber-elevated rounded-md shadow-lg border border-primary-500/20 py-1">
+            {onPreview && (
+              <button
+                onClick={() => { setIsOpen(false); onPreview(); }}
+                title="Try the quiz out without starting a game"
+                className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-white/10 flex items-center gap-2"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                Preview
+              </button>
+            )}
             {onExport && (
               <button
                 onClick={() => { setIsOpen(false); onExport(); }}
@@ -292,6 +306,7 @@ export default function QuizCard({ quiz, mode = 'own', onDelete, onPlay, onExpor
             </Button>
 
             <QuizCardMenu
+              onPreview={quiz.questionCount > 0 ? () => navigate(`/quiz/${quiz.id}/preview`) : undefined}
               onExport={() => onExport?.(quiz.id)}
               onDuplicate={() => onDuplicate?.(quiz.id)}
               onDelete={() => onDelete?.(quiz.id)}
@@ -326,6 +341,7 @@ export default function QuizCard({ quiz, mode = 'own', onDelete, onPlay, onExpor
             </Button>
 
             <QuizCardMenu
+              onPreview={quiz.questionCount > 0 ? () => navigate(`/quiz/${quiz.id}/preview`) : undefined}
               onExport={() => onExport?.(quiz.id)}
             />
           </>

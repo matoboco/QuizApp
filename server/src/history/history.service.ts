@@ -218,6 +218,7 @@ class HistoryService {
       .select([
         'answers.id',
         'answers.text',
+        'answers.image_url',
         'answers.is_correct',
         sql<number>`count(player_answers.id)`.as('count'),
       ])
@@ -248,6 +249,7 @@ class HistoryService {
       answerDistribution: answers.map((a) => ({
         answerId: a.id,
         text: a.text,
+        imageUrl: a.image_url ?? undefined,
         count: Number(a.count ?? 0),
         isCorrect: a.is_correct === 1,
       })),

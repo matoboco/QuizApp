@@ -33,4 +33,13 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Silences everything below it (one of two screens shown side by side in the quiz preview). */
+export function SilentSoundProvider({ children }: { children: ReactNode }) {
+  return (
+    <SoundContext.Provider value={{ play: () => {}, muted: true, toggleMute: () => {} }}>
+      {children}
+    </SoundContext.Provider>
+  );
+}
+
 export const useSound = () => useContext(SoundContext);

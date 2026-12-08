@@ -100,7 +100,7 @@ async function importZip(
 
   // Match every image line to an archive entry before uploading anything.
   const errors: ParseError[] = [];
-  const wanted = new Map<ZipEntry, { questionIndex: number; imageIndex: number; hint: boolean }[]>();
+  const wanted = new Map<ZipEntry, { questionIndex: number; imageIndex: number; hint: boolean; answerIndex?: number }[]>();
   for (const ref of parsed.data.localImages) {
     const path = resolveArchivePath(baseDir, ref.path);
     const entry = path ? (byName.get(path) ?? byLowerName.get(path.toLowerCase())) : undefined;
@@ -138,9 +138,13 @@ async function importZip(
         throw new Error(`Could not upload image "${entry.name}": ${reason}`);
       }
       uploadedImages.push(url);
-      for (const { questionIndex, imageIndex, hint } of targets) {
+      for (const { questionIndex, imageIndex, hint, answerIndex } of targets) {
         const question = parsed.data.questions[questionIndex];
-        (hint ? question.hintImageUrls! : question.imageUrls!)[imageIndex] = url;
+        if (answerIndex !== undefined) {
+          question.answers[answerIndex].imageUrl = url;
+        } else {
+          (hint ? question.hintImageUrls! : question.imageUrls!)[imageIndex] = url;
+        }
       }
       onProgress?.({ uploaded: ++uploaded, total });
     }
@@ -206,6 +210,9 @@ export async function exportQuiz(quiz: Quiz): Promise<{ missingImages: number }>
     const images = [
       ...(question.imageUrls ?? []).map((url, i) => ({ url, name: `q${number}${i === 0 ? '' : `-${i + 1}`}` })),
       ...(question.hintImageUrls ?? []).map((url, i) => ({ url, name: `q${number}-hint${i === 0 ? '' : `-${i + 1}`}` })),
+      ...[...question.answers]
+        .sort((a, b) => a.orderIndex - b.orderIndex)
+        .flatMap((answer, i) => (answer.imageUrl ? [{ url: answer.imageUrl, name: `q${number}-answer-${i + 1}` }] : [])),
     ];
     for (const { url, name } of images) {
       if (!url.startsWith(UPLOADS_PREFIX) || imagePaths.has(url)) continue;

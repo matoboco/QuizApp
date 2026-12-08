@@ -50,6 +50,7 @@ export interface LeaderboardEntry {
 export interface AnswerDistribution {
   answerId: string;
   answerText: string;
+  answerImageUrl?: string;
   count: number;
   isCorrect: boolean;
   orderIndex: number;
@@ -86,7 +87,7 @@ export interface PlayerGameState {
     questionType: QuestionType;
     requireAll: boolean;
     timeLimit: number;
-    answers: { id: string; text: string; orderIndex: number }[];
+    answers: { id: string; text: string; imageUrl?: string; orderIndex: number }[];
     /** Revealed after answer phase for number-guess questions */
     correctNumber?: number;
     /** Revealed after answer phase for number-guess questions */
