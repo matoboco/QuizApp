@@ -95,6 +95,7 @@ export interface PlayerGameState {
   questionStartedAt?: number;
   lastResult?: ScoreBreakdown;
   hasAnswered: boolean;
-  leaderboard?: LeaderboardEntry[];
+  /** The player's own rank; set once a leaderboard has been shown. Players never get the full leaderboard. */
+  rank?: number;
   finalRank?: number;
 }

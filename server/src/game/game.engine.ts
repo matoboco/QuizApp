@@ -419,8 +419,8 @@ class GameEngine {
       this.io.to(hostRoom(sessionId)).emit('game:state-update', state);
     }
 
+    // Host and displays only; each player gets just their own rank below
     this.io.to(hostRoom(sessionId)).emit('game:leaderboard', leaderboard);
-    this.io.to(playerRoom(sessionId)).emit('game:leaderboard', leaderboard);
 
     // Send individual player state updates so each player sees their own rank
     this.emitPlayerStates(sessionId);
@@ -681,7 +681,6 @@ class GameEngine {
       this.io.to(playerIndividualRoom(entry.playerId)).emit('player:game-finished', {
         rank: entry.rank,
         totalScore: entry.score,
-        leaderboard,
       });
     }
   }

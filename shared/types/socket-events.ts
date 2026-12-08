@@ -43,7 +43,7 @@ export interface ServerToClientEvents {
   'player:answer-result': (result: ScoreBreakdown) => void;
   'player:game-status': (status: GameStatus) => void;
   'player:kicked': () => void;
-  'player:game-finished': (data: { rank: number; totalScore: number; leaderboard: LeaderboardEntry[] }) => void;
+  'player:game-finished': (data: { rank: number; totalScore: number }) => void;
 
   // Display events
   'display:count-update': (count: number) => void;

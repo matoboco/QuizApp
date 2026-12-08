@@ -311,13 +311,10 @@ export default function PlayerGamePage() {
     );
   }
 
-  const { status, player, currentQuestion, hasAnswered, finalRank, leaderboard } = playerState;
+  const { status, player, currentQuestion, hasAnswered, finalRank, rank: currentRank } = playerState;
 
   // Hint images arrive later and are appended to the question's own images
   const questionImageUrls = [...(currentQuestion?.imageUrls ?? []), ...(currentQuestion?.hintImageUrls ?? [])];
-
-  // Find player rank from leaderboard
-  const currentRank = leaderboard?.find((e) => e.playerId === player.id)?.rank;
 
   // Render based on game status
   const renderContent = () => {

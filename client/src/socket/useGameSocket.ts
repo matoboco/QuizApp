@@ -429,15 +429,14 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
     const onGameFinished = (data: {
       rank: number;
       totalScore: number;
-      leaderboard: LeaderboardEntry[];
     }) => {
       setPlayerState((prev) => {
         if (!prev) return prev;
         return {
           ...prev,
           status: 'finished' as GameStatus,
+          rank: data.rank,
           finalRank: data.rank,
-          leaderboard: data.leaderboard,
           player: {
             ...prev.player,
             score: data.totalScore,

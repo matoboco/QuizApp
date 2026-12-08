@@ -454,13 +454,12 @@ class GameStateManager {
     const hasAnswered = state.currentAnswers.has(playerId);
     const answerData = state.currentAnswers.get(playerId);
 
-    // Build leaderboard if in leaderboard or finished state
-    let leaderboard: LeaderboardEntry[] | undefined;
-    let finalRank: number | undefined;
+    // Only the player's own rank is sent: the full leaderboard grows with the
+    // number of players and no player screen shows it.
+    let rank: number | undefined;
     if (state.session.status === 'leaderboard' || state.session.status === 'finished') {
-      leaderboard = precomputedLeaderboard || this.getLeaderboard(sessionId);
-      const entry = leaderboard.find((e) => e.playerId === playerId);
-      finalRank = entry?.rank;
+      const leaderboard = precomputedLeaderboard || this.getLeaderboard(sessionId);
+      rank = leaderboard.find((e) => e.playerId === playerId)?.rank;
     }
 
     return {
@@ -474,8 +473,8 @@ class GameStateManager {
       questionStartedAt: state.questionStartedAt,
       lastResult: answerData?.scoreBreakdown,
       hasAnswered,
-      leaderboard,
-      finalRank,
+      rank,
+      finalRank: state.session.status === 'finished' ? rank : undefined,
     };
   }
 
