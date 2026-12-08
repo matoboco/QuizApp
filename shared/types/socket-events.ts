@@ -1,6 +1,7 @@
 import { GameState, PlayerGameState, LeaderboardEntry, AnswerDistribution, GameStatus } from './game';
 import { ScoreBreakdown } from './scoring';
 import { QuestionType } from './quiz';
+import { Reaction } from './reactions';
 
 // Client -> Server events
 export interface ClientToServerEvents {
@@ -16,6 +17,8 @@ export interface ClientToServerEvents {
   // Player events
   'player:join': (data: { pin: string; nickname: string }, callback: (response: { success: boolean; error?: string; playerId?: string; sessionId?: string; token?: string }) => void) => void;
   'player:submit-answer': (data: { sessionId: string; questionId: string; answerId: string | string[] }) => void;
+  /** An emoji reaction for the big screen; ignored unless it is one of REACTION_EMOJIS */
+  'player:react': (emoji: string) => void;
 
   // Display events
   'display:attach': (data: { pin: string }, callback: (response: { success: boolean; error?: string; sessionId?: string; displayId?: string; token?: string }) => void) => void;
@@ -35,6 +38,7 @@ export interface ServerToClientEvents {
   'game:answer-distribution': (distribution: AnswerDistribution[]) => void;
   'game:leaderboard': (leaderboard: LeaderboardEntry[]) => void;
   'game:finished': (leaderboard: LeaderboardEntry[]) => void;
+  'game:reaction': (reaction: Reaction) => void;
 
   // Player events
   'player:state-update': (state: PlayerGameState) => void;

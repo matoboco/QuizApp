@@ -3,6 +3,7 @@ export * from './quiz';
 export * from './game';
 export * from './scoring';
 export * from './answer-check';
+export * from './reactions';
 export * from './socket-events';
 export * from './api';
 export * from './admin';

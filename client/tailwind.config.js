@@ -89,6 +89,8 @@ export default {
         'modal-scale-out': 'modalScaleOut 0.2s ease-in forwards',
         'skeleton-pulse': 'skeletonPulse 1.5s ease-in-out infinite',
         snowfall: 'snowfall linear infinite',
+        'reaction-float': 'reactionFloat 3s ease-out forwards',
+        'reaction-tap': 'reactionTap 0.3s ease-out',
       },
       keyframes: {
         snowfall: {
@@ -141,6 +143,18 @@ export default {
         modalScaleOut: {
           '0%': { opacity: '1', transform: 'scale(1)' },
           '100%': { opacity: '0', transform: 'scale(0.95)' },
+        },
+        reactionFloat: {
+          '0%': { transform: 'translate3d(0, 0, 0) scale(0.4)', opacity: '0' },
+          '12%': { transform: 'translate3d(0, -6vh, 0) scale(1.15)', opacity: '1' },
+          '20%': { transform: 'translate3d(calc(var(--reaction-drift, 0px) * 0.2), -12vh, 0) scale(1)', opacity: '1' },
+          '75%': { opacity: '1' },
+          '100%': { transform: 'translate3d(var(--reaction-drift, 0px), -62vh, 0) scale(1)', opacity: '0' },
+        },
+        reactionTap: {
+          '0%': { transform: 'scale(1)' },
+          '40%': { transform: 'scale(1.45) translateY(-6px)' },
+          '100%': { transform: 'scale(1)' },
         },
         skeletonPulse: {
           '0%, 100%': { opacity: '1' },

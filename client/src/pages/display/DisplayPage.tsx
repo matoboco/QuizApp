@@ -6,6 +6,7 @@ import DisplayLobbyScreen from '@/components/display/DisplayLobbyScreen';
 import FinalResultsDisplay from '@/components/display/FinalResultsDisplay';
 import GamePresentation from '@/components/game/host/GamePresentation';
 import SoundToggle from '@/components/ui/SoundToggle';
+import ReactionOverlay from '@/components/game/reactions/ReactionOverlay';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 
 export default function DisplayPage() {
@@ -13,6 +14,7 @@ export default function DisplayPage() {
   const prevStatusRef = useRef<string | null>(null);
 
   const {
+    socket,
     isConnected,
     gameState,
     error,
@@ -22,6 +24,21 @@ export default function DisplayPage() {
 
   const [attachError, setAttachError] = useState<string | undefined>();
   const [isAttaching, setIsAttaching] = useState(false);
+
+  const status = gameState?.session.status ?? null;
+
+  // Phase transition sounds. Must stay above the early returns below: hooks
+  // have to run in the same order on every render.
+  useEffect(() => {
+    if (!status || status === prevStatusRef.current) return;
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = status;
+    if (!prev) return;
+    if (status === 'starting') play('gameStart');
+    else if (status === 'question') play('reveal');
+    else if (status === 'answers') play('timeUp');
+    else if (status === 'finished') play('gameEnd');
+  }, [status, play]);
 
   const handleAttach = (pin: string) => {
     if (!/^\d{6}$/.test(pin)) {
@@ -63,37 +80,29 @@ export default function DisplayPage() {
     );
   }
 
-  const status = gameState.session.status;
-
-  // Phase transition sounds
-  useEffect(() => {
-    if (status === prevStatusRef.current) return;
-    const prev = prevStatusRef.current;
-    prevStatusRef.current = status;
-    if (!prev) return;
-    if (status === 'starting') play('gameStart');
-    else if (status === 'question') play('reveal');
-    else if (status === 'answers') play('timeUp');
-    else if (status === 'finished') play('gameEnd');
-  }, [status, play]);
-
   // Lobby phase
   if (status === 'lobby') {
     return (
-      <DisplayLobbyScreen
-        pin={gameState.session.pin}
-        players={gameState.players}
-      />
+      <>
+        <DisplayLobbyScreen
+          pin={gameState.session.pin}
+          players={gameState.players}
+        />
+        <ReactionOverlay socket={socket} />
+      </>
     );
   }
 
   // Finished phase
   if (status === 'finished') {
     return (
-      <FinalResultsDisplay
-        leaderboard={gameState.leaderboard}
-        shareToken={gameState.session.shareToken}
-      />
+      <>
+        <FinalResultsDisplay
+          leaderboard={gameState.leaderboard}
+          shareToken={gameState.session.shareToken}
+        />
+        <ReactionOverlay socket={socket} />
+      </>
     );
   }
 
@@ -116,6 +125,7 @@ export default function DisplayPage() {
         gameState={gameState}
         handlers={noopHandlers}
       />
+      <ReactionOverlay socket={socket} />
     </div>
   );
 }

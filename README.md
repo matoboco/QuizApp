@@ -40,6 +40,7 @@ See [all screenshots](docs/SCREENSHOTS.md) for a complete walkthrough of every s
 - Automatic game flow: question → answers → results → leaderboard → next question
 - Host can kick players from the lobby
 - **Remote Display** — open `/display` on a projector, enter the game PIN, and it mirrors the host screen (lobby, questions, results, leaderboard) in read-only mode; multiple displays supported simultaneously
+- **Emoji reactions** — players tap one of six emoji on their phone and it floats up the big screen (host and remote displays) with their nickname. Available in the lobby and between questions, switched off while a question is being answered; rate-limited per player and per game
 - **Share QR code on final results** — automatically generated QR code on both host and display screens links to detailed game results so players can scan and review their performance
 
 ### Scoring System
@@ -206,12 +207,15 @@ Set `BASE_PATH` in `docker-compose.basepath.yml` (default: `/quizbonk`). Both cl
 
 ## TODO
 
-- [ ] Image upload for questions (currently URL only)
+- [x] Image upload for questions (up to four per question, optimised in the browser, HEIC/HEIF supported)
+- [x] Timed hints (text and/or images) per question
+- [x] Picture answers
+- [x] Quiz preview without starting a game
 - [x] Sound effects (Web Audio API synthesized)
 - [x] Number guess question type (numeric input with tolerance-based scoring)
 - [ ] Open-ended question type (free text)
 - [ ] Team mode
-- [x] Quiz import/export (`.quiz.txt` plain-text format)
+- [x] Quiz import/export (`.quiz.txt` plain-text format, `.zip` with images)
 - [x] Quiz duplication
 - [x] Post-game statistics and analytics for host
 - [x] Admin panel with user/role management
@@ -225,4 +229,4 @@ Set `BASE_PATH` in `docker-compose.basepath.yml` (default: `/quizbonk`). Both cl
 - [ ] Configurable auto-advance timing per quiz
 - [ ] Player avatars / custom colors
 - [x] Remote display screen for projectors (`/display`)
-- [ ] Lobby chat
+- [x] Emoji reactions from players on the big screen (instead of a lobby chat)

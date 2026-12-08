@@ -10,6 +10,8 @@ import StreakIndicator from '@/components/game/player/StreakIndicator';
 import { cn } from '@/lib/utils';
 import QuestionImages from '@/components/game/common/QuestionImages';
 import HintBanner from '@/components/game/common/HintBanner';
+import ReactionBar from '@/components/game/reactions/ReactionBar';
+import { reactionsAllowed, type ReactionEmoji } from '@shared/types/reactions';
 
 function CountdownDisplay({ seconds }: { seconds: number }) {
   const isUrgent = seconds <= 5;
@@ -160,6 +162,8 @@ interface PlayerGameViewProps {
   submitAnswer: (answerId: string | string[]) => void;
   /** Quiz preview: hide actions that leave the game */
   preview?: boolean;
+  /** Sends an emoji reaction to the big screen; without it the reaction bar is hidden */
+  onReact?: (emoji: ReactionEmoji) => void;
 }
 
 /**
@@ -173,6 +177,7 @@ export default function PlayerGameView({
   selectedAnswer,
   submitAnswer,
   preview = false,
+  onReact,
 }: PlayerGameViewProps) {
   const { play } = useSound();
   const prevStatusRef = useRef<string | null>(null);
@@ -312,5 +317,10 @@ export default function PlayerGameView({
     }
   };
 
-  return renderContent();
+  return (
+    <>
+      {renderContent()}
+      {onReact && reactionsAllowed(status) && <ReactionBar onReact={onReact} />}
+    </>
+  );
 }

@@ -6,6 +6,7 @@ import type {
   InterServerEvents,
   SocketData,
 } from '@shared/types';
+import { isReactionEmoji, reactionsAllowed, REACTION_COOLDOWN_MS } from '@shared/types';
 import { socketAuthMiddleware } from './socket.auth';
 import { handleReconnection } from './reconnection.handler';
 import { gameEngine } from '../game/game.engine';
@@ -41,6 +42,29 @@ function playerRoom(sessionId: string): string {
 
 function playerIndividualRoom(playerId: string): string {
   return `player:${playerId}`;
+}
+
+// At most this many reactions per second reach the big screen of one game,
+// however many players are tapping; the rest are dropped.
+const MAX_REACTIONS_PER_SECOND = 25;
+const reactionWindows = new Map<string, { second: number; count: number }>();
+
+function takeReactionSlot(sessionId: string): boolean {
+  const second = Math.floor(Date.now() / 1000);
+  const window = reactionWindows.get(sessionId);
+  if (!window || window.second !== second) {
+    // Forget games that have gone quiet so the map does not grow forever
+    if (reactionWindows.size > 500) {
+      for (const [id, w] of reactionWindows) {
+        if (w.second !== second) reactionWindows.delete(id);
+      }
+    }
+    reactionWindows.set(sessionId, { second, count: 1 });
+    return true;
+  }
+  if (window.count >= MAX_REACTIONS_PER_SECOND) return false;
+  window.count++;
+  return true;
 }
 
 /**
@@ -379,6 +403,26 @@ function registerPlayerEvents(socket: TypedSocket, io: TypedServer): void {
       console.error(`[socket.io] Error in player:submit-answer for player ${socket.data.playerId}:`, err);
       socket.emit('error', 'An error occurred while submitting your answer');
     }
+  });
+
+  let lastReactionAt = 0;
+  socket.on('player:react', (emoji: string) => {
+    const { playerId, sessionId } = socket.data;
+    if (socket.data.type !== 'player' || !playerId || !sessionId) return;
+    if (!isReactionEmoji(emoji)) return;
+
+    const now = Date.now();
+    // A little slack so a client that honours the cooldown is never dropped by jitter
+    if (now - lastReactionAt < REACTION_COOLDOWN_MS - 100) return;
+
+    const status = gameStateManager.getStatus(sessionId);
+    if (!status || !reactionsAllowed(status)) return;
+    const nickname = gameStateManager.getPlayerNickname(sessionId, playerId);
+    if (!nickname) return;
+
+    lastReactionAt = now;
+    if (!takeReactionSlot(sessionId)) return;
+    io.to(hostRoom(sessionId)).emit('game:reaction', { emoji, nickname });
   });
 }
 

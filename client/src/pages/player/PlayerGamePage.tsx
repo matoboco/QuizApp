@@ -77,6 +77,7 @@ export default function PlayerGamePage() {
   const { play } = useSound();
 
   const {
+    socket,
     isConnected,
     playerState,
     selectedAnswer,
@@ -161,6 +162,7 @@ export default function PlayerGamePage() {
         lastResult={lastResult}
         selectedAnswer={selectedAnswer}
         submitAnswer={submitAnswer}
+        onReact={(emoji) => socket?.emit('player:react', emoji)}
       />
     </div>
   );

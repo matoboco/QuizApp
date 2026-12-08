@@ -7,6 +7,7 @@ import GamePresentation from '@/components/game/host/GamePresentation';
 import GameControls from '@/components/game/host/GameControls';
 import FinalResultsScreen from '@/components/game/host/FinalResultsScreen';
 import SoundToggle from '@/components/ui/SoundToggle';
+import ReactionOverlay from '@/components/game/reactions/ReactionOverlay';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 
 export default function HostGamePage() {
@@ -16,6 +17,7 @@ export default function HostGamePage() {
   const prevPhaseRef = useRef<string | null>(null);
 
   const {
+    socket,
     gameState,
     isConnected,
     error,
@@ -87,25 +89,31 @@ export default function HostGamePage() {
   // Lobby phase
   if (currentPhase === 'lobby') {
     return (
-      <LobbyScreen
-        pin={gameState.session.pin}
-        players={gameState.players}
-        onStart={startGame}
-        onKickPlayer={kickPlayer}
-        displayCount={displayCount}
-      />
+      <>
+        <LobbyScreen
+          pin={gameState.session.pin}
+          players={gameState.players}
+          onStart={startGame}
+          onKickPlayer={kickPlayer}
+          displayCount={displayCount}
+        />
+        <ReactionOverlay socket={socket} />
+      </>
     );
   }
 
   // Finished phase
   if (currentPhase === 'finished') {
     return (
-      <FinalResultsScreen
-        leaderboard={gameState.leaderboard}
-        sessionId={sessionId!}
-        onBackToDashboard={handleBackToDashboard}
-        shareToken={gameState.session.shareToken}
-      />
+      <>
+        <FinalResultsScreen
+          leaderboard={gameState.leaderboard}
+          sessionId={sessionId!}
+          onBackToDashboard={handleBackToDashboard}
+          shareToken={gameState.session.shareToken}
+        />
+        <ReactionOverlay socket={socket} />
+      </>
     );
   }
 
@@ -134,6 +142,7 @@ export default function HostGamePage() {
         onEndGame={endGame}
         isLastQuestion={isLastQuestion}
       />
+      <ReactionOverlay socket={socket} />
     </div>
   );
 }

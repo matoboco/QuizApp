@@ -107,6 +107,13 @@ class GameStateManager {
   }
 
   /**
+   * Nickname of a player who is still in the session (not kicked).
+   */
+  getPlayerNickname(sessionId: string, playerId: string): string | undefined {
+    return this.states.get(sessionId)?.players.find((p) => p.id === playerId)?.nickname;
+  }
+
+  /**
    * Mark a player as connected or disconnected.
    */
   setPlayerConnected(sessionId: string, playerId: string, connected: boolean): void {
