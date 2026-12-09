@@ -1,3 +1,5 @@
+import { TeamStanding } from './teams';
+
 export interface GameHistorySummary {
   id: string;
   pin: string;
@@ -18,6 +20,8 @@ export interface GameHistoryDetail {
   players: PlayerResult[];
   questions: GameQuestion[];
   shareToken: string | null;
+  /** Final team standings; present only for games played in team mode */
+  teams?: TeamStanding[];
 }
 
 export interface GameQuestion {
@@ -34,6 +38,7 @@ export interface PlayerResult {
   correctAnswers: number;
   totalAnswers: number;
   averageTime: number;
+  team?: number;
 }
 
 export interface QuestionStats {

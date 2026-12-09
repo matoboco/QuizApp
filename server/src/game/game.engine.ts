@@ -521,6 +521,48 @@ class GameEngine {
   }
 
   /**
+   * Lobby only: split the players into teams (0 = no teams), or deal them
+   * again at random when `shuffle` is set.
+   */
+  async setTeams(sessionId: string, teamCount: number, shuffle = false): Promise<void> {
+    const assignments = gameStateManager.setTeams(sessionId, teamCount, shuffle);
+    if (!assignments) return;
+
+    this.emitLobbyState(sessionId);
+    this.emitPlayerStates(sessionId);
+
+    await gameRepository.setTeamCount(sessionId, teamCount);
+    await playerRepository.setTeamBatch(assignments);
+  }
+
+  async shuffleTeams(sessionId: string): Promise<void> {
+    const teamCount = gameStateManager.getGameState(sessionId)?.session.teamCount ?? 0;
+    if (teamCount > 0) await this.setTeams(sessionId, teamCount, true);
+  }
+
+  /**
+   * Lobby only: a player moves to another team.
+   */
+  async setPlayerTeam(sessionId: string, playerId: string, team: number): Promise<void> {
+    if (!gameStateManager.setPlayerTeam(sessionId, playerId, team)) return;
+
+    this.emitLobbyState(sessionId);
+    const playerState = gameStateManager.getPlayerGameState(sessionId, playerId);
+    if (playerState) {
+      this.io.to(playerIndividualRoom(playerId)).emit('player:state-update', playerState);
+    }
+
+    await playerRepository.setTeam(playerId, team);
+  }
+
+  private emitLobbyState(sessionId: string): void {
+    const state = gameStateManager.getGameState(sessionId);
+    if (state) {
+      this.io.to(hostRoom(sessionId)).emit('game:state-update', state);
+    }
+  }
+
+  /**
    * Handle player reconnection: rejoin rooms and send current state.
    */
   async handleReconnect(
@@ -665,9 +707,10 @@ class GameEngine {
 
     // Precompute leaderboard once for all players (avoids N redundant sorts)
     const leaderboard = gameStateManager.getLeaderboard(sessionId);
+    const teams = state.teams;
 
     for (const player of state.players) {
-      const playerState = gameStateManager.getPlayerGameState(sessionId, player.id, leaderboard);
+      const playerState = gameStateManager.getPlayerGameState(sessionId, player.id, leaderboard, teams);
       if (playerState) {
         this.io.to(playerIndividualRoom(player.id)).emit('player:state-update', playerState);
       }
@@ -678,10 +721,12 @@ class GameEngine {
    * Emit final game results to each player with their individual rank.
    */
   private emitFinalResults(sessionId: string, leaderboard: LeaderboardEntry[]): void {
+    const teams = gameStateManager.getTeamStandings(sessionId);
     for (const entry of leaderboard) {
       this.io.to(playerIndividualRoom(entry.playerId)).emit('player:game-finished', {
         rank: entry.rank,
         totalScore: entry.score,
+        teamStanding: entry.team !== undefined ? teams?.find((t) => t.team === entry.team) : undefined,
       });
     }
   }

@@ -6,7 +6,7 @@ import type {
   InterServerEvents,
   SocketData,
 } from '@shared/types';
-import { isReactionEmoji, reactionsAllowed, REACTION_COOLDOWN_MS } from '@shared/types';
+import { isReactionEmoji, reactionsAllowed, REACTION_COOLDOWN_MS, isValidTeamCount } from '@shared/types';
 import { socketAuthMiddleware } from './socket.auth';
 import { handleReconnection } from './reconnection.handler';
 import { gameEngine } from '../game/game.engine';
@@ -301,6 +301,30 @@ function registerHostEvents(socket: TypedSocket): void {
       socket.emit('error', 'An error occurred while kicking the player');
     }
   });
+
+  // Team setup is only for the host who owns the game
+  const ownsSession = (sessionId: string): boolean =>
+    socket.data.type === 'host' && !!socket.data.userId && gameStateManager.getHostId(sessionId) === socket.data.userId;
+
+  socket.on('host:set-teams', async (data: { sessionId: string; teamCount: number }) => {
+    try {
+      if (!data || !ownsSession(data.sessionId) || !isValidTeamCount(data.teamCount)) return;
+      await gameEngine.setTeams(data.sessionId, data.teamCount);
+    } catch (err) {
+      console.error('[socket.io] Error in host:set-teams:', err);
+      socket.emit('error', 'An error occurred while setting up teams');
+    }
+  });
+
+  socket.on('host:shuffle-teams', async (sessionId: string) => {
+    try {
+      if (!ownsSession(sessionId)) return;
+      await gameEngine.shuffleTeams(sessionId);
+    } catch (err) {
+      console.error('[socket.io] Error in host:shuffle-teams:', err);
+      socket.emit('error', 'An error occurred while shuffling teams');
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -351,8 +375,13 @@ function registerPlayerEvents(socket: TypedSocket, io: TypedServer): void {
       socket.join(playerRoom(session.id));
       socket.join(playerIndividualRoom(player.id));
 
-      // Add to in-memory game state (if it exists; it may not yet if game hasn't started)
+      // Add to in-memory game state; in team mode this also picks the player's team
+      await gameEngine.ensureLobbyState(session.id);
       gameStateManager.addPlayer(session.id, player);
+      const team = gameStateManager.getPlayerTeam(session.id, player.id);
+      if (team !== undefined) {
+        await playerRepository.setTeam(player.id, team);
+      }
 
       // Notify host that a new player joined
       io.to(hostRoom(session.id)).emit('game:player-joined', {
@@ -402,6 +431,16 @@ function registerPlayerEvents(socket: TypedSocket, io: TypedServer): void {
     } catch (err) {
       console.error(`[socket.io] Error in player:submit-answer for player ${socket.data.playerId}:`, err);
       socket.emit('error', 'An error occurred while submitting your answer');
+    }
+  });
+
+  socket.on('player:set-team', async (team: number) => {
+    try {
+      const { playerId, sessionId } = socket.data;
+      if (socket.data.type !== 'player' || !playerId || !sessionId) return;
+      await gameEngine.setPlayerTeam(sessionId, playerId, team);
+    } catch (err) {
+      console.error(`[socket.io] Error in player:set-team for player ${socket.data.playerId}:`, err);
     }
   });
 

@@ -10,6 +10,8 @@ import StreakIndicator from '@/components/game/player/StreakIndicator';
 import { cn } from '@/lib/utils';
 import QuestionImages from '@/components/game/common/QuestionImages';
 import HintBanner from '@/components/game/common/HintBanner';
+import type { TeamStanding } from '@shared/types/teams';
+import TeamStandingCard from '@/components/game/teams/TeamStandingCard';
 import ReactionBar from '@/components/game/reactions/ReactionBar';
 import { reactionsAllowed, type ReactionEmoji } from '@shared/types/reactions';
 
@@ -107,7 +109,7 @@ function WaitingForResultsScreen({ selectedId }: { selectedId?: string | string[
   );
 }
 
-function LeaderboardWaitScreen({ rank, score, streak }: { rank?: number; score: number; streak: number }) {
+function LeaderboardWaitScreen({ rank, score, streak, teamStanding }: { rank?: number; score: number; streak: number; teamStanding?: TeamStanding }) {
   return (
     <div className="min-h-screen bg-game-bg flex flex-col items-center justify-center px-6 text-center">
       {rank !== undefined && (
@@ -125,6 +127,8 @@ function LeaderboardWaitScreen({ rank, score, streak }: { rank?: number; score: 
           {score.toLocaleString()}
         </p>
       </div>
+
+      {teamStanding && <TeamStandingCard standing={teamStanding} className="mb-6" />}
 
       {streak > 0 && (
         <div className="mb-6">
@@ -164,6 +168,8 @@ interface PlayerGameViewProps {
   preview?: boolean;
   /** Sends an emoji reaction to the big screen; without it the reaction bar is hidden */
   onReact?: (emoji: ReactionEmoji) => void;
+  /** Moves the player to another team while the game is in the lobby */
+  onSetTeam?: (team: number) => void;
 }
 
 /**
@@ -178,6 +184,7 @@ export default function PlayerGameView({
   submitAnswer,
   preview = false,
   onReact,
+  onSetTeam,
 }: PlayerGameViewProps) {
   const { play } = useSound();
   const prevStatusRef = useRef<string | null>(null);
@@ -209,6 +216,9 @@ export default function PlayerGameView({
         return (
           <WaitingScreen
             nickname={player.nickname}
+            team={player.team}
+            teamCount={playerState.teamCount ?? 0}
+            onSetTeam={status === 'lobby' ? onSetTeam : undefined}
           />
         );
 
@@ -295,6 +305,7 @@ export default function PlayerGameView({
             rank={currentRank}
             score={player.score}
             streak={player.streak}
+            teamStanding={playerState.teamStanding}
           />
         );
 
@@ -304,6 +315,7 @@ export default function PlayerGameView({
             rank={finalRank ?? currentRank ?? 0}
             totalScore={player.score}
             nickname={player.nickname}
+            teamStanding={playerState.teamStanding}
             preview={preview}
           />
         );

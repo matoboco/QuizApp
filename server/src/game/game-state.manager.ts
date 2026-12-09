@@ -10,6 +10,7 @@ import {
 } from '@shared/types';
 import { Quiz } from '@shared/types';
 import { ScoreBreakdown } from '@shared/types';
+import { computeTeamStandings, isValidTeamCount, type TeamStanding } from '@shared/types';
 import { scoreAnswer } from './answer-checker';
 
 // Data structure for deferred DB writes (batched at end of question)
@@ -86,9 +87,80 @@ class GameStateManager {
     // Avoid adding duplicate players
     const existing = state.players.find((p) => p.id === player.id);
     if (!existing) {
-      state.players.push({ ...player });
+      const added = { ...player };
+      const teamCount = state.session.teamCount ?? 0;
+      if (teamCount === 0) {
+        added.team = undefined;
+      } else if (added.team === undefined || added.team < 0 || added.team >= teamCount) {
+        // New players go to the team with the fewest members
+        added.team = this.smallestTeam(state);
+      }
+      state.players.push(added);
       state._leaderboardDirty = true;
     }
+  }
+
+  private smallestTeam(state: InternalGameState): number {
+    const counts = new Array<number>(state.session.teamCount ?? 0).fill(0);
+    for (const p of state.players) {
+      if (p.team !== undefined && p.team < counts.length) counts[p.team]++;
+    }
+    return counts.indexOf(Math.min(...counts));
+  }
+
+  /** Host of a session that is in memory. */
+  getHostId(sessionId: string): string | undefined {
+    return this.states.get(sessionId)?.session.hostId;
+  }
+
+  /** Team of a player, or undefined (no such player, or no teams). */
+  getPlayerTeam(sessionId: string, playerId: string): number | undefined {
+    return this.states.get(sessionId)?.players.find((p) => p.id === playerId)?.team;
+  }
+
+  /**
+   * Lobby only: split the players evenly into `teamCount` teams (0 = no teams),
+   * in join order or at random. Returns every player's new team for the
+   * database, or undefined if nothing was changed.
+   */
+  setTeams(sessionId: string, teamCount: number, shuffle = false): { id: string; team: number | null }[] | undefined {
+    const state = this.states.get(sessionId);
+    if (!state || state.session.status !== 'lobby' || !isValidTeamCount(teamCount)) return undefined;
+
+    state.session.teamCount = teamCount;
+    const order = [...state.players];
+    if (shuffle) {
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+    }
+    order.forEach((player, i) => {
+      player.team = teamCount === 0 ? undefined : i % teamCount;
+    });
+    state._leaderboardDirty = true;
+    return state.players.map((p) => ({ id: p.id, team: p.team ?? null }));
+  }
+
+  /** Lobby only: move one player to another team. */
+  setPlayerTeam(sessionId: string, playerId: string, team: number): boolean {
+    const state = this.states.get(sessionId);
+    if (!state || state.session.status !== 'lobby') return false;
+    const teamCount = state.session.teamCount ?? 0;
+    if (!Number.isInteger(team) || team < 0 || team >= teamCount) return false;
+    const player = state.players.find((p) => p.id === playerId);
+    if (!player || player.team === team) return false;
+    player.team = team;
+    state._leaderboardDirty = true;
+    return true;
+  }
+
+  /** Team standings, best first; undefined when the game has no teams. */
+  getTeamStandings(sessionId: string): TeamStanding[] | undefined {
+    const state = this.states.get(sessionId);
+    const teamCount = state?.session.teamCount ?? 0;
+    if (!state || teamCount === 0) return undefined;
+    return computeTeamStandings(state.players, teamCount);
   }
 
   /**
@@ -335,6 +407,7 @@ class GameStateManager {
         score: player.score,
         rank: index + 1,
         streak: player.streak,
+        team: player.team,
         lastScoreBreakdown: answerData?.scoreBreakdown,
       };
     });
@@ -396,7 +469,12 @@ class GameStateManager {
    * Get the PlayerGameState for a specific player.
    * Strips correct answer information from question data.
    */
-  getPlayerGameState(sessionId: string, playerId: string, precomputedLeaderboard?: LeaderboardEntry[]): PlayerGameState | undefined {
+  getPlayerGameState(
+    sessionId: string,
+    playerId: string,
+    precomputedLeaderboard?: LeaderboardEntry[],
+    precomputedTeams?: TeamStanding[]
+  ): PlayerGameState | undefined {
     const state = this.states.get(sessionId);
     if (!state) return undefined;
 
@@ -445,6 +523,13 @@ class GameStateManager {
       rank = leaderboard.find((e) => e.playerId === playerId)?.rank;
     }
 
+    // Likewise only the player's own team
+    let teamStanding: TeamStanding | undefined;
+    if (rank !== undefined && player.team !== undefined) {
+      const teams = precomputedTeams || this.getTeamStandings(sessionId);
+      teamStanding = teams?.find((t) => t.team === player.team);
+    }
+
     return {
       sessionId: state.session.id,
       pin: state.session.pin,
@@ -458,6 +543,8 @@ class GameStateManager {
       hasAnswered,
       rank,
       finalRank: state.session.status === 'finished' ? rank : undefined,
+      teamCount: state.session.teamCount ?? 0,
+      teamStanding,
     };
   }
 
@@ -510,6 +597,7 @@ class GameStateManager {
       totalQuestions: state.totalQuestions,
       answeredCount: state.currentAnswers.size,
       hintRevealed: state.hintRevealed ?? false,
+      teams: this.getTeamStandings(state.session.id),
     };
   }
 }

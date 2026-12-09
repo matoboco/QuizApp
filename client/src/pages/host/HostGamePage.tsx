@@ -31,6 +31,8 @@ export default function HostGamePage() {
     showLeaderboard,
     endGame,
     kickPlayer,
+    setTeams,
+    shuffleTeams,
   } = useHostGame(sessionId!);
 
   useEffect(() => {
@@ -96,6 +98,9 @@ export default function HostGamePage() {
           onStart={startGame}
           onKickPlayer={kickPlayer}
           displayCount={displayCount}
+          teamCount={gameState.session.teamCount ?? 0}
+          onSetTeams={setTeams}
+          onShuffleTeams={shuffleTeams}
         />
         <ReactionOverlay socket={socket} />
       </>
@@ -108,6 +113,7 @@ export default function HostGamePage() {
       <>
         <FinalResultsScreen
           leaderboard={gameState.leaderboard}
+          teams={gameState.teams}
           sessionId={sessionId!}
           onBackToDashboard={handleBackToDashboard}
           shareToken={gameState.session.shareToken}

@@ -13,6 +13,7 @@ interface GameSessionRow {
   started_at: string | null;
   finished_at: string | null;
   share_token: string | null;
+  team_count: number | null;
 }
 
 interface CreateGameData {
@@ -39,6 +40,7 @@ function rowToGameSession(row: GameSessionRow): GameSession {
     startedAt: row.started_at ?? undefined,
     finishedAt: row.finished_at ?? undefined,
     shareToken: row.share_token ?? undefined,
+    teamCount: row.team_count ?? 0,
   };
 }
 
@@ -91,6 +93,7 @@ export class GameRepository {
       createdAt: now,
       startedAt: undefined,
       finishedAt: undefined,
+      teamCount: 0,
     };
   }
 
@@ -123,6 +126,15 @@ export class GameRepository {
     await db
       .updateTable('game_sessions')
       .set({ share_token: shareToken })
+      .where('id', '=', id)
+      .execute();
+  }
+
+  async setTeamCount(id: string, teamCount: number): Promise<void> {
+    const db = getKysely();
+    await db
+      .updateTable('game_sessions')
+      .set({ team_count: teamCount })
       .where('id', '=', id)
       .execute();
   }

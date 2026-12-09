@@ -9,6 +9,7 @@ import {
   QuestionStats,
   RankingSnapshot,
   GameQuestion,
+  computeTeamStandings,
 } from '@shared/types';
 import { NotFoundError, ForbiddenError } from '../middleware/error.middleware';
 
@@ -76,6 +77,7 @@ class HistoryService {
         'game_sessions.host_id',
         'game_sessions.share_token',
         'game_sessions.quiz_id',
+        'game_sessions.team_count',
         'quizzes.title as quiz_title',
       ])
       .where('game_sessions.id', '=', gameId)
@@ -96,9 +98,10 @@ class HistoryService {
     // Get players with their final scores
     const players = await db
       .selectFrom('players')
-      .select(['id', 'nickname', 'score'])
+      .select(['id', 'nickname', 'score', 'team'])
       .where('session_id', '=', gameId)
       .orderBy('score', 'desc')
+      .orderBy('joined_at', 'asc')
       .execute();
 
     // Get questions
@@ -145,8 +148,11 @@ class HistoryService {
         correctAnswers: stats.correctCount,
         totalAnswers: totalQuestions,
         averageTime: Math.round(stats.avgTime),
+        team: player.team ?? undefined,
       };
     });
+
+    const teamCount = Number(game.team_count ?? 0);
 
     const gameQuestions: GameQuestion[] = questions.map((q) => ({
       id: q.id,
@@ -166,6 +172,9 @@ class HistoryService {
       players: playerResults,
       questions: gameQuestions,
       shareToken: (game.share_token as string) || null,
+      teams: teamCount > 0
+        ? computeTeamStandings(players.map((p) => ({ team: p.team ?? undefined, score: p.score })), teamCount)
+        : undefined,
     };
   }
 

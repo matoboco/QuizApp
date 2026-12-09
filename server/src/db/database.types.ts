@@ -87,6 +87,7 @@ export interface GameSessionsTable {
   started_at: string | null;
   finished_at: string | null;
   share_token: string | null;
+  team_count: Generated<number>;
 }
 
 export interface PlayersTable {
@@ -97,6 +98,7 @@ export interface PlayersTable {
   streak: number;
   is_connected: number;
   joined_at: string;
+  team: number | null;
 }
 
 export interface PlayerAnswersTable {

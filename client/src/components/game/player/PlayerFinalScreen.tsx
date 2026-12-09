@@ -4,11 +4,15 @@ import { cn } from '@/lib/utils';
 import { formatScore } from '@/lib/utils';
 import { useSound } from '@/context/SoundContext';
 import Button from '@/components/common/Button';
+import type { TeamStanding } from '@shared/types/teams';
+import TeamStandingCard from '@/components/game/teams/TeamStandingCard';
 
 interface PlayerFinalScreenProps {
   rank: number;
   totalScore: number;
   nickname: string;
+  /** The player's team and its final place, in team mode */
+  teamStanding?: TeamStanding;
   /** Quiz preview: there is no game to join again */
   preview?: boolean;
 }
@@ -62,6 +66,7 @@ export default function PlayerFinalScreen({
   rank,
   totalScore,
   nickname,
+  teamStanding,
   preview = false,
 }: PlayerFinalScreenProps) {
   const navigate = useNavigate();
@@ -115,8 +120,10 @@ export default function PlayerFinalScreen({
         {getRankMessage(rank)}
       </p>
 
+      {teamStanding && <TeamStandingCard standing={teamStanding} className="mt-6 animate-fade-in" />}
+
       {/* Total score */}
-      <div className="bg-white/10 backdrop-blur-sm rounded-xl px-8 py-5 mt-8 animate-fade-in">
+      <div className={cn('bg-white/10 backdrop-blur-sm rounded-xl px-8 py-5 animate-fade-in', teamStanding ? 'mt-4' : 'mt-8')}>
         <p className="text-primary-300 text-sm uppercase tracking-wider mb-1">
           Final Score
         </p>

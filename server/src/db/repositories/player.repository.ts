@@ -11,6 +11,7 @@ interface PlayerRow {
   streak: number;
   is_connected: number;
   joined_at: string;
+  team: number | null;
 }
 
 interface CreatePlayerData {
@@ -27,6 +28,7 @@ function rowToPlayer(row: PlayerRow): Player {
     streak: row.streak,
     isConnected: row.is_connected === 1,
     joinedAt: row.joined_at,
+    team: row.team ?? undefined,
   };
 }
 
@@ -101,6 +103,21 @@ export class PlayerRepository {
           .set({ score: update.score, streak: update.streak })
           .where('id', '=', update.id)
           .execute();
+      }
+    });
+  }
+
+  async setTeam(id: string, team: number | null): Promise<void> {
+    const db = getKysely();
+    await db.updateTable('players').set({ team }).where('id', '=', id).execute();
+  }
+
+  async setTeamBatch(updates: { id: string; team: number | null }[]): Promise<void> {
+    if (updates.length === 0) return;
+    const db = getKysely();
+    await db.transaction().execute(async (trx) => {
+      for (const update of updates) {
+        await trx.updateTable('players').set({ team: update.team }).where('id', '=', update.id).execute();
       }
     });
   }

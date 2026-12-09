@@ -1,5 +1,6 @@
 import { Question, QuestionType } from './quiz';
 import { ScoreBreakdown } from './scoring';
+import { TeamStanding } from './teams';
 
 export type GameStatus = 'lobby' | 'starting' | 'question' | 'answers' | 'result' | 'leaderboard' | 'finished';
 
@@ -14,6 +15,8 @@ export interface GameSession {
   startedAt?: string;
   finishedAt?: string;
   shareToken?: string;
+  /** Number of teams; 0 or missing means everyone plays for themselves */
+  teamCount?: number;
 }
 
 export interface Player {
@@ -24,6 +27,8 @@ export interface Player {
   streak: number;
   isConnected: boolean;
   joinedAt: string;
+  /** Index into TEAMS; set only in team mode */
+  team?: number;
 }
 
 export interface PlayerAnswer {
@@ -44,6 +49,7 @@ export interface LeaderboardEntry {
   score: number;
   rank: number;
   streak: number;
+  team?: number;
   lastScoreBreakdown?: ScoreBreakdown;
 }
 
@@ -67,6 +73,8 @@ export interface GameState {
   answeredCount: number;
   /** True once the current question's hint has been shown to players */
   hintRevealed?: boolean;
+  /** Team standings, best first; present only in team mode */
+  teams?: TeamStanding[];
 }
 
 export interface PlayerGameState {
@@ -99,4 +107,8 @@ export interface PlayerGameState {
   /** The player's own rank; set once a leaderboard has been shown. Players never get the full leaderboard. */
   rank?: number;
   finalRank?: number;
+  /** Number of teams in this game; 0 or missing means no teams */
+  teamCount?: number;
+  /** The player's own team; set together with `rank` */
+  teamStanding?: TeamStanding;
 }

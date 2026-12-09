@@ -4,6 +4,8 @@ import type { Player } from '@shared/types/game';
 import { useSound } from '@/context/SoundContext';
 import Button from '@/components/common/Button';
 import PlayerList from './PlayerList';
+import TeamLobbyGroups from '@/components/game/teams/TeamLobbyGroups';
+import TeamSetupControl from '@/components/game/teams/TeamSetupControl';
 
 interface LobbyScreenProps {
   pin: string;
@@ -11,6 +13,10 @@ interface LobbyScreenProps {
   onStart: () => void;
   onKickPlayer: (playerId: string) => void;
   displayCount?: number;
+  /** 0 = everyone plays for themselves */
+  teamCount?: number;
+  onSetTeams: (teamCount: number) => void;
+  onShuffleTeams: () => void;
 }
 
 export default function LobbyScreen({
@@ -19,6 +25,9 @@ export default function LobbyScreen({
   onStart,
   onKickPlayer,
   displayCount = 0,
+  teamCount = 0,
+  onSetTeams,
+  onShuffleTeams,
 }: LobbyScreenProps) {
   const { play } = useSound();
   const prevCountRef = useRef(players.length);
@@ -101,20 +110,25 @@ export default function LobbyScreen({
       <div className="flex-1 overflow-auto px-4 py-6">
         <div className="max-w-4xl mx-auto">
           {/* Player count header */}
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-3">
               <h2 className="text-white font-display font-bold text-xl">Players</h2>
               <span className="bg-white/20 text-white font-bold px-3 py-1 rounded-full text-sm">
                 {connectedCount}
               </span>
             </div>
+            <TeamSetupControl teamCount={teamCount} onSetTeams={onSetTeams} onShuffle={onShuffleTeams} />
           </div>
 
-          <PlayerList
-            players={players}
-            onKick={onKickPlayer}
-            showKick={true}
-          />
+          {teamCount > 0 ? (
+            <TeamLobbyGroups players={players} teamCount={teamCount} onKick={onKickPlayer} />
+          ) : (
+            <PlayerList
+              players={players}
+              onKick={onKickPlayer}
+              showKick={true}
+            />
+          )}
         </div>
       </div>
 

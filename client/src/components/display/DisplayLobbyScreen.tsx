@@ -1,12 +1,14 @@
 import { QRCodeSVG } from 'qrcode.react';
 import type { Player } from '@shared/types/game';
+import TeamLobbyGroups from '@/components/game/teams/TeamLobbyGroups';
 
 interface DisplayLobbyScreenProps {
   pin: string;
   players: Player[];
+  teamCount?: number;
 }
 
-export default function DisplayLobbyScreen({ pin, players }: DisplayLobbyScreenProps) {
+export default function DisplayLobbyScreen({ pin, players, teamCount = 0 }: DisplayLobbyScreenProps) {
   const joinUrl = `${window.location.origin}/play?pin=${pin}`;
   const connectedCount = players.filter((p) => p.isConnected).length;
 
@@ -74,6 +76,8 @@ export default function DisplayLobbyScreen({ pin, players }: DisplayLobbyScreenP
                 Waiting for players to join...
               </p>
             </div>
+          ) : teamCount > 0 ? (
+            <TeamLobbyGroups players={players} teamCount={teamCount} />
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
               {players.map((player) => (

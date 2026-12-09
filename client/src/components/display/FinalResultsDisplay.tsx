@@ -2,10 +2,15 @@ import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { LeaderboardEntry } from '@shared/types/game';
 import { formatScore } from '@/lib/utils';
+import type { TeamStanding } from '@shared/types/teams';
+import { TeamStandingsStrip } from '@/components/game/teams/TeamStandings';
+import { TeamDot } from '@/components/game/teams/TeamBadge';
 
 interface FinalResultsDisplayProps {
   leaderboard: LeaderboardEntry[];
   shareToken?: string;
+  /** Team standings, in team mode */
+  teams?: TeamStanding[];
 }
 
 function PodiumPlace({
@@ -58,6 +63,7 @@ function PodiumPlace({
       <p className="text-white font-display font-bold text-lg mb-1 text-center truncate max-w-[140px]">
         {entry.nickname}
       </p>
+      {entry.team !== undefined && <TeamDot team={entry.team} className="mb-1" />}
 
       <p className="text-white/80 font-bold text-sm mb-3">
         {formatScore(entry.score)} pts
@@ -75,7 +81,7 @@ function PodiumPlace({
   );
 }
 
-export default function FinalResultsDisplay({ leaderboard, shareToken }: FinalResultsDisplayProps) {
+export default function FinalResultsDisplay({ leaderboard, shareToken, teams }: FinalResultsDisplayProps) {
   const sorted = [...leaderboard].sort((a, b) => a.rank - b.rank);
   const first = sorted[0];
   const second = sorted[1];
@@ -91,6 +97,12 @@ export default function FinalResultsDisplay({ leaderboard, shareToken }: FinalRe
           Final Results
         </h1>
       </div>
+
+      {teams && teams.length > 0 && (
+        <div className="flex-shrink-0 px-4 pb-6">
+          <TeamStandingsStrip teams={teams} />
+        </div>
+      )}
 
       {/* Podium section */}
       <div className="flex-shrink-0 px-4 pb-6">
@@ -123,8 +135,9 @@ export default function FinalResultsDisplay({ leaderboard, shareToken }: FinalRe
                   {entry.nickname.charAt(0).toUpperCase()}
                 </span>
               </div>
-              <span className="flex-1 text-white font-semibold truncate">
-                {entry.nickname}
+              <span className="flex-1 min-w-0 flex items-center gap-2 text-white font-semibold">
+                <span className="truncate">{entry.nickname}</span>
+                {entry.team !== undefined && <TeamDot team={entry.team} />}
               </span>
               <span className="flex-shrink-0 text-white/70 font-display font-bold">
                 {formatScore(entry.score)}

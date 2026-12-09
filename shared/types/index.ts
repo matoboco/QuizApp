@@ -4,6 +4,7 @@ export * from './game';
 export * from './scoring';
 export * from './answer-check';
 export * from './reactions';
+export * from './teams';
 export * from './socket-events';
 export * from './api';
 export * from './admin';

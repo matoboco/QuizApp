@@ -87,6 +87,7 @@ export default function DisplayPage() {
         <DisplayLobbyScreen
           pin={gameState.session.pin}
           players={gameState.players}
+          teamCount={gameState.session.teamCount ?? 0}
         />
         <ReactionOverlay socket={socket} />
       </>
@@ -99,6 +100,7 @@ export default function DisplayPage() {
       <>
         <FinalResultsDisplay
           leaderboard={gameState.leaderboard}
+          teams={gameState.teams}
           shareToken={gameState.session.shareToken}
         />
         <ReactionOverlay socket={socket} />

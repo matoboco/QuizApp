@@ -163,6 +163,7 @@ export default function PlayerGamePage() {
         selectedAnswer={selectedAnswer}
         submitAnswer={submitAnswer}
         onReact={(emoji) => socket?.emit('player:react', emoji)}
+        onSetTeam={(team) => socket?.emit('player:set-team', team)}
       />
     </div>
   );

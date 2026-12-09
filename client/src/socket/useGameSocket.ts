@@ -39,6 +39,8 @@ interface UseHostGameSocketReturn {
   showLeaderboard: () => void;
   endGame: () => void;
   kickPlayer: (playerId: string) => void;
+  setTeams: (teamCount: number) => void;
+  shuffleTeams: () => void;
 }
 
 /**
@@ -232,6 +234,17 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
     [socket]
   );
 
+  const setTeams = useCallback(
+    (teamCount: number) => {
+      socket?.emit('host:set-teams', { sessionId: sessionIdRef.current, teamCount });
+    },
+    [socket]
+  );
+
+  const shuffleTeams = useCallback(() => {
+    socket?.emit('host:shuffle-teams', sessionIdRef.current);
+  }, [socket]);
+
   return {
     socket,
     isConnected,
@@ -249,6 +262,8 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
     showLeaderboard,
     endGame,
     kickPlayer,
+    setTeams,
+    shuffleTeams,
   };
 }
 
@@ -429,6 +444,7 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
     const onGameFinished = (data: {
       rank: number;
       totalScore: number;
+      teamStanding?: import('@shared/types/teams').TeamStanding;
     }) => {
       setPlayerState((prev) => {
         if (!prev) return prev;
@@ -437,6 +453,7 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
           status: 'finished' as GameStatus,
           rank: data.rank,
           finalRank: data.rank,
+          teamStanding: data.teamStanding ?? prev.teamStanding,
           player: {
             ...prev.player,
             score: data.totalScore,

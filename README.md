@@ -40,6 +40,7 @@ See [all screenshots](docs/SCREENSHOTS.md) for a complete walkthrough of every s
 - Automatic game flow: question → answers → results → leaderboard → next question
 - Host can kick players from the lobby
 - **Remote Display** — open `/display` on a projector, enter the game PIN, and it mirrors the host screen (lobby, questions, results, leaderboard) in read-only mode; multiple displays supported simultaneously
+- **Team mode** — in the lobby the host can split the players into 2–6 teams (and reshuffle them). Everyone still answers on their own phone; a team's score is the average of its members' scores, so team size does not matter. Players are dealt evenly as they join and can switch team on their phone until the game starts. The big screen shows a team leaderboard next to the players' one and the winning team at the end; phones show the team and its place; game history keeps the team results
 - **Emoji reactions** — players tap one of six emoji on their phone and it floats up the big screen (host and remote displays) with their nickname. Available in the lobby and between questions, switched off while a question is being answered; rate-limited per player and per game
 - **Share QR code on final results** — automatically generated QR code on both host and display screens links to detailed game results so players can scan and review their performance
 
@@ -214,7 +215,7 @@ Set `BASE_PATH` in `docker-compose.basepath.yml` (default: `/quizbonk`). Both cl
 - [x] Sound effects (Web Audio API synthesized)
 - [x] Number guess question type (numeric input with tolerance-based scoring)
 - [ ] Open-ended question type (free text)
-- [ ] Team mode
+- [x] Team mode (everyone on their own phone, team score = average of its members)
 - [x] Quiz import/export (`.quiz.txt` plain-text format, `.zip` with images)
 - [x] Quiz duplication
 - [x] Post-game statistics and analytics for host

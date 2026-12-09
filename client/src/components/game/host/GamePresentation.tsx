@@ -77,7 +77,7 @@ export default function GamePresentation({
         );
 
       case 'leaderboard':
-        return <LeaderboardPhase leaderboard={leaderboard} />;
+        return <LeaderboardPhase leaderboard={leaderboard} teams={gameState.teams} />;
 
       default:
         return null;

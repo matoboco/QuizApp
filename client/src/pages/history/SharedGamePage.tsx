@@ -12,6 +12,7 @@ import type {
 } from '@shared/types';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import PlayerResultsTable from '@/components/history/PlayerResultsTable';
+import TeamResults from '@/components/history/TeamResults';
 import QuestionStatsPanel from '@/components/history/QuestionStatsPanel';
 import RankingChart from '@/components/history/RankingChart';
 
@@ -130,7 +131,10 @@ export default function SharedGamePage() {
 
         {/* Tab Content */}
         {activeTab === 'players' && (
-          <PlayerResultsTable players={game.players} />
+          <>
+            {game.teams && <TeamResults teams={game.teams} />}
+            <PlayerResultsTable players={game.players} />
+          </>
         )}
 
         {activeTab === 'questions' && (

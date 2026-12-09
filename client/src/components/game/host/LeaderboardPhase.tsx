@@ -2,9 +2,14 @@ import { useEffect } from 'react';
 import type { LeaderboardEntry } from '@shared/types/game';
 import { useSound } from '@/context/SoundContext';
 import { formatScore } from '@/lib/utils';
+import type { TeamStanding } from '@shared/types/teams';
+import { TeamStandingsList } from '@/components/game/teams/TeamStandings';
+import { TeamDot } from '@/components/game/teams/TeamBadge';
 
 interface LeaderboardPhaseProps {
   leaderboard: LeaderboardEntry[];
+  /** Team standings, in team mode: shown next to the players */
+  teams?: TeamStanding[];
 }
 
 const PODIUM_STYLES: Record<number, { bg: string; border: string; text: string; size: string; delay: string }> = {
@@ -48,7 +53,7 @@ function RankBadge({ rank }: { rank: number }) {
   );
 }
 
-export default function LeaderboardPhase({ leaderboard }: LeaderboardPhaseProps) {
+export default function LeaderboardPhase({ leaderboard, teams }: LeaderboardPhaseProps) {
   const { play } = useSound();
 
   useEffect(() => {
@@ -56,6 +61,7 @@ export default function LeaderboardPhase({ leaderboard }: LeaderboardPhaseProps)
   }, [play]);
 
   const top5 = leaderboard.slice(0, 5);
+  const hasTeams = !!teams && teams.length > 0;
 
   return (
     <div className="flex flex-col items-center justify-center h-full px-4 py-6">
@@ -63,7 +69,19 @@ export default function LeaderboardPhase({ leaderboard }: LeaderboardPhaseProps)
         Leaderboard
       </h2>
 
-      <div className="w-full max-w-2xl space-y-3">
+      <div className={hasTeams ? 'w-full max-w-6xl grid gap-8 lg:grid-cols-2 items-start' : 'contents'}>
+      {hasTeams && (
+        <div>
+          <h3 className="font-display font-bold text-white/70 uppercase tracking-widest text-sm mb-3">Teams</h3>
+          <TeamStandingsList teams={teams} />
+        </div>
+      )}
+
+      <div className={hasTeams ? 'w-full' : 'w-full max-w-2xl'}>
+      {hasTeams && (
+        <h3 className="font-display font-bold text-white/70 uppercase tracking-widest text-sm mb-3">Players</h3>
+      )}
+      <div className="space-y-3">
         {top5.map((entry) => {
           const isPodium = entry.rank >= 1 && entry.rank <= 3;
           const style = PODIUM_STYLES[entry.rank];
@@ -99,8 +117,9 @@ export default function LeaderboardPhase({ leaderboard }: LeaderboardPhaseProps)
 
               {/* Nickname */}
               <div className="flex-1 min-w-0">
-                <p className={`font-display font-bold truncate ${isPodium && style ? style.size : 'text-lg'} text-white`}>
-                  {entry.nickname}
+                <p className={`font-display font-bold flex items-center gap-2 ${isPodium && style ? style.size : 'text-lg'} text-white`}>
+                  <span className="truncate">{entry.nickname}</span>
+                  {entry.team !== undefined && <TeamDot team={entry.team} />}
                 </p>
                 {entry.streak > 0 && (
                   <p className="text-white/50 text-xs font-semibold">
@@ -123,6 +142,8 @@ export default function LeaderboardPhase({ leaderboard }: LeaderboardPhaseProps)
             </div>
           );
         })}
+      </div>
+      </div>
       </div>
     </div>
   );

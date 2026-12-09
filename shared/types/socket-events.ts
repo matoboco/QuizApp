@@ -2,6 +2,7 @@ import { GameState, PlayerGameState, LeaderboardEntry, AnswerDistribution, GameS
 import { ScoreBreakdown } from './scoring';
 import { QuestionType } from './quiz';
 import { Reaction } from './reactions';
+import { TeamStanding } from './teams';
 
 // Client -> Server events
 export interface ClientToServerEvents {
@@ -13,12 +14,18 @@ export interface ClientToServerEvents {
   'host:show-leaderboard': (sessionId: string) => void;
   'host:end-game': (sessionId: string) => void;
   'host:kick-player': (data: { sessionId: string; playerId: string }) => void;
+  /** Lobby only: split the players into `teamCount` teams (0 = no teams) */
+  'host:set-teams': (data: { sessionId: string; teamCount: number }) => void;
+  /** Lobby only: deal the players into the teams again, at random */
+  'host:shuffle-teams': (sessionId: string) => void;
 
   // Player events
   'player:join': (data: { pin: string; nickname: string }, callback: (response: { success: boolean; error?: string; playerId?: string; sessionId?: string; token?: string }) => void) => void;
   'player:submit-answer': (data: { sessionId: string; questionId: string; answerId: string | string[] }) => void;
   /** An emoji reaction for the big screen; ignored unless it is one of REACTION_EMOJIS */
   'player:react': (emoji: string) => void;
+  /** Lobby only: move to another team */
+  'player:set-team': (team: number) => void;
 
   // Display events
   'display:attach': (data: { pin: string }, callback: (response: { success: boolean; error?: string; sessionId?: string; displayId?: string; token?: string }) => void) => void;
@@ -47,7 +54,7 @@ export interface ServerToClientEvents {
   'player:answer-result': (result: ScoreBreakdown) => void;
   'player:game-status': (status: GameStatus) => void;
   'player:kicked': () => void;
-  'player:game-finished': (data: { rank: number; totalScore: number }) => void;
+  'player:game-finished': (data: { rank: number; totalScore: number; teamStanding?: TeamStanding }) => void;
 
   // Display events
   'display:count-update': (count: number) => void;

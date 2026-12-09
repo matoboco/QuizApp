@@ -1,4 +1,5 @@
 import type { PlayerResult } from '@shared/types';
+import { TEAMS } from '@shared/types/teams';
 
 interface PlayerResultsTableProps {
   players: PlayerResult[];
@@ -55,6 +56,12 @@ export default function PlayerResultsTable({ players }: PlayerResultsTableProps)
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span className="font-medium text-gray-100">{player.nickname}</span>
+                  {player.team !== undefined && TEAMS[player.team] && (
+                    <span className="ml-3 inline-flex items-center gap-1.5 text-xs text-gray-400">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: TEAMS[player.team].color }} />
+                      {TEAMS[player.team].name}
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right">
                   <span className="font-bold text-gray-100">
