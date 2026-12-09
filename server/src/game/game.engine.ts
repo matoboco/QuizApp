@@ -544,7 +544,19 @@ class GameEngine {
    * Lobby only: a player moves to another team.
    */
   async setPlayerTeam(sessionId: string, playerId: string, team: number): Promise<void> {
-    if (!gameStateManager.setPlayerTeam(sessionId, playerId, team)) return;
+    if (!gameStateManager.switchOwnTeam(sessionId, playerId, team)) return;
+    await this.afterPlayerMoved(sessionId, playerId, team);
+  }
+
+  /**
+   * Lobby only: the host moves a player to another team, locked or not.
+   */
+  async movePlayerToTeam(sessionId: string, playerId: string, team: number): Promise<void> {
+    if (!gameStateManager.movePlayerToTeam(sessionId, playerId, team)) return;
+    await this.afterPlayerMoved(sessionId, playerId, team);
+  }
+
+  private async afterPlayerMoved(sessionId: string, playerId: string, team: number): Promise<void> {
 
     this.emitLobbyState(sessionId);
     const playerState = gameStateManager.getPlayerGameState(sessionId, playerId);
@@ -553,6 +565,27 @@ class GameEngine {
     }
 
     await playerRepository.setTeam(playerId, team);
+  }
+
+  /**
+   * Lobby only: allow or forbid players to move themselves to another team.
+   */
+  async setTeamsLocked(sessionId: string, locked: boolean): Promise<void> {
+    if (!gameStateManager.setTeamsLocked(sessionId, locked)) return;
+    this.emitLobbyState(sessionId);
+    this.emitPlayerStates(sessionId);
+    await gameRepository.setTeamsLocked(sessionId, locked);
+  }
+
+  /**
+   * Lobby only: the host names a team.
+   */
+  async renameTeam(sessionId: string, team: number, name: unknown): Promise<void> {
+    const names = gameStateManager.renameTeam(sessionId, team, name);
+    if (!names) return;
+    this.emitLobbyState(sessionId);
+    this.emitPlayerStates(sessionId);
+    await gameRepository.setTeamNames(sessionId, names);
   }
 
   private emitLobbyState(sessionId: string): void {

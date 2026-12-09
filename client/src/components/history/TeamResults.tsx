@@ -15,7 +15,7 @@ export default function TeamResults({ teams }: { teams: TeamStanding[] }) {
           >
             <span className="w-8 text-center font-bold text-gray-400">#{standing.rank}</span>
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-gray-100">Team {team.name}</p>
+              <p className="font-medium text-gray-100 truncate">{standing.name}</p>
               <p className="text-xs text-gray-500">
                 {standing.memberCount} player{standing.memberCount !== 1 ? 's' : ''}
               </p>

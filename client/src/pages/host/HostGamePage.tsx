@@ -33,6 +33,9 @@ export default function HostGamePage() {
     kickPlayer,
     setTeams,
     shuffleTeams,
+    setTeamsLocked,
+    renameTeam,
+    movePlayer,
   } = useHostGame(sessionId!);
 
   useEffect(() => {
@@ -101,6 +104,11 @@ export default function HostGamePage() {
           teamCount={gameState.session.teamCount ?? 0}
           onSetTeams={setTeams}
           onShuffleTeams={shuffleTeams}
+          teamNames={gameState.session.teamNames}
+          onRenameTeam={renameTeam}
+          onMovePlayer={movePlayer}
+          teamsLocked={gameState.session.teamsLocked}
+          onSetTeamsLocked={setTeamsLocked}
         />
         <ReactionOverlay socket={socket} />
       </>

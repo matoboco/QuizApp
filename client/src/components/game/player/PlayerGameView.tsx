@@ -218,7 +218,8 @@ export default function PlayerGameView({
             nickname={player.nickname}
             team={player.team}
             teamCount={playerState.teamCount ?? 0}
-            onSetTeam={status === 'lobby' ? onSetTeam : undefined}
+            teamNames={playerState.teamNames}
+            onSetTeam={status === 'lobby' && !playerState.teamsLocked ? onSetTeam : undefined}
           />
         );
 

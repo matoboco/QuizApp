@@ -10,6 +10,7 @@ import * as migration006 from './migrations/006_question_image_urls';
 import * as migration007 from './migrations/007_question_hint';
 import * as migration008 from './migrations/008_answer_image';
 import * as migration009 from './migrations/009_teams';
+import * as migration010 from './migrations/010_team_settings';
 
 /**
  * Inline migration provider that embeds migrations directly in the bundle.
@@ -28,6 +29,7 @@ class InlineMigrationProvider implements MigrationProvider {
       '007_question_hint': migration007,
       '008_answer_image': migration008,
       '009_teams': migration009,
+      '010_team_settings': migration010,
     };
   }
 }

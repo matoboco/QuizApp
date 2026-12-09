@@ -1,11 +1,12 @@
 import type { PlayerResult } from '@shared/types';
-import { TEAMS } from '@shared/types/teams';
+import { TEAMS, teamLabel } from '@shared/types/teams';
 
 interface PlayerResultsTableProps {
   players: PlayerResult[];
+  teamNames?: string[];
 }
 
-export default function PlayerResultsTable({ players }: PlayerResultsTableProps) {
+export default function PlayerResultsTable({ players, teamNames }: PlayerResultsTableProps) {
   return (
     <div className="bg-cyber-card border border-primary-500/15 rounded-lg shadow overflow-hidden">
       <table className="min-w-full divide-y divide-primary-500/10">
@@ -59,7 +60,7 @@ export default function PlayerResultsTable({ players }: PlayerResultsTableProps)
                   {player.team !== undefined && TEAMS[player.team] && (
                     <span className="ml-3 inline-flex items-center gap-1.5 text-xs text-gray-400">
                       <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: TEAMS[player.team].color }} />
-                      {TEAMS[player.team].name}
+                      {teamLabel(player.team, teamNames)}
                     </span>
                   )}
                 </td>

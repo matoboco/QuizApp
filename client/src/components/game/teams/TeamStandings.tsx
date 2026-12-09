@@ -32,7 +32,7 @@ export function TeamStandingsList({ teams }: { teams: TeamStanding[] }) {
             />
             <div className="flex-1 min-w-0">
               <p className={cn('font-display font-bold text-white truncate', leading ? 'text-2xl md:text-3xl' : 'text-xl')}>
-                {team.name}
+                {standing.name}
               </p>
               <p className="text-white/50 text-xs font-semibold">{memberLabel(standing.memberCount)}</p>
             </div>
@@ -54,8 +54,8 @@ export function TeamStandingsStrip({ teams }: { teams: TeamStanding[] }) {
   if (teams.length === 0) return null;
   const winners = teams.filter((t) => t.rank === 1);
   const headline = winners.length === 1
-    ? `Team ${TEAMS[winners[0].team].name} wins!`
-    : `${winners.map((t) => TEAMS[t.team].name).join(' & ')} tie for the win!`;
+    ? `Winner: ${winners[0].name}`
+    : `Tie: ${winners.map((t) => t.name).join(' & ')}`;
 
   return (
     <div className="max-w-3xl mx-auto text-center animate-fade-in" data-team-strip>
@@ -78,7 +78,7 @@ export function TeamStandingsStrip({ teams }: { teams: TeamStanding[] }) {
               <span className="font-display font-black text-white/70">#{standing.rank}</span>
               <span className="w-5 h-5 rounded-full ring-2 ring-white/70" style={{ backgroundColor: team.color }} />
               <div className="text-left leading-tight">
-                <p className="font-display font-bold text-white">{team.name}</p>
+                <p className="font-display font-bold text-white">{standing.name}</p>
                 <p className="text-white/50 text-xs">{memberLabel(standing.memberCount)}</p>
               </div>
               <span className="font-display font-black text-white text-lg ml-1">{formatScore(standing.score)}</span>

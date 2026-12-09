@@ -41,6 +41,9 @@ interface UseHostGameSocketReturn {
   kickPlayer: (playerId: string) => void;
   setTeams: (teamCount: number) => void;
   shuffleTeams: () => void;
+  setTeamsLocked: (locked: boolean) => void;
+  renameTeam: (team: number, name: string) => void;
+  movePlayer: (playerId: string, team: number) => void;
 }
 
 /**
@@ -245,6 +248,27 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
     socket?.emit('host:shuffle-teams', sessionIdRef.current);
   }, [socket]);
 
+  const setTeamsLocked = useCallback(
+    (locked: boolean) => {
+      socket?.emit('host:set-teams-locked', { sessionId: sessionIdRef.current, locked });
+    },
+    [socket]
+  );
+
+  const movePlayer = useCallback(
+    (playerId: string, team: number) => {
+      socket?.emit('host:move-player', { sessionId: sessionIdRef.current, playerId, team });
+    },
+    [socket]
+  );
+
+  const renameTeam = useCallback(
+    (team: number, name: string) => {
+      socket?.emit('host:rename-team', { sessionId: sessionIdRef.current, team, name });
+    },
+    [socket]
+  );
+
   return {
     socket,
     isConnected,
@@ -264,6 +288,9 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
     kickPlayer,
     setTeams,
     shuffleTeams,
+    setTeamsLocked,
+    renameTeam,
+    movePlayer,
   };
 }
 

@@ -19,7 +19,7 @@ export default function TeamStandingCard({ standing, className }: { standing: Te
     >
       <p className="flex items-center justify-center gap-2 font-display font-bold text-white text-lg">
         <span className="w-3.5 h-3.5 rounded-full ring-2 ring-white/70" style={{ backgroundColor: team.color }} />
-        Team {team.name}
+        {standing.name}
       </p>
       <p className="text-primary-200 text-sm mt-0.5">
         {ordinal(standing.rank)} place &middot; {standing.score.toLocaleString()} avg.

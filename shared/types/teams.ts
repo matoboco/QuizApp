@@ -16,9 +16,28 @@ export function isValidTeamCount(value: unknown): value is number {
   return Number.isInteger(value) && (value === 0 || ((value as number) >= MIN_TEAMS && (value as number) <= MAX_TEAMS));
 }
 
+export const MAX_TEAM_NAME_LENGTH = 24;
+
+/**
+ * A team name typed by the host, tidied up: '' means "back to the default
+ * name", undefined means the value is not acceptable.
+ */
+export function normalizeTeamName(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const name = value.replace(/\s+/g, ' ').trim();
+  return name.length <= MAX_TEAM_NAME_LENGTH ? name : undefined;
+}
+
+/** What to call a team: the host's name for it, or "Team Blue". */
+export function teamLabel(team: number, names?: readonly string[]): string {
+  return names?.[team] || (TEAMS[team] ? `Team ${TEAMS[team].name}` : '');
+}
+
 export interface TeamStanding {
   /** Index into TEAMS */
   team: number;
+  /** The team's name as it should be shown (the host's name for it, or "Team Blue") */
+  name: string;
   /** Average score of the team's members, so a bigger team has no advantage */
   score: number;
   /** 1-based; teams with the same score share a rank */
@@ -31,7 +50,8 @@ export interface TeamStanding {
  */
 export function computeTeamStandings(
   players: { team?: number; score: number }[],
-  teamCount: number
+  teamCount: number,
+  names?: readonly string[]
 ): TeamStanding[] {
   const totals = Array.from({ length: teamCount }, () => ({ sum: 0, count: 0 }));
   for (const player of players) {
@@ -41,7 +61,7 @@ export function computeTeamStandings(
   }
 
   const standings = totals
-    .map((t, team) => ({ team, score: t.count > 0 ? Math.round(t.sum / t.count) : 0, memberCount: t.count, rank: 0 }))
+    .map((t, team) => ({ team, name: teamLabel(team, names), score: t.count > 0 ? Math.round(t.sum / t.count) : 0, memberCount: t.count, rank: 0 }))
     .filter((s) => s.memberCount > 0)
     .sort((a, b) => b.score - a.score || a.team - b.team);
 

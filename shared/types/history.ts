@@ -22,6 +22,7 @@ export interface GameHistoryDetail {
   shareToken: string | null;
   /** Final team standings; present only for games played in team mode */
   teams?: TeamStanding[];
+  teamNames?: string[];
 }
 
 export interface GameQuestion {

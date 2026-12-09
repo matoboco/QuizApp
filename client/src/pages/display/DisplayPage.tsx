@@ -88,6 +88,7 @@ export default function DisplayPage() {
           pin={gameState.session.pin}
           players={gameState.players}
           teamCount={gameState.session.teamCount ?? 0}
+          teamNames={gameState.session.teamNames}
         />
         <ReactionOverlay socket={socket} />
       </>

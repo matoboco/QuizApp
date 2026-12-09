@@ -10,7 +10,7 @@ import {
 } from '@shared/types';
 import { Quiz } from '@shared/types';
 import { ScoreBreakdown } from '@shared/types';
-import { computeTeamStandings, isValidTeamCount, type TeamStanding } from '@shared/types';
+import { computeTeamStandings, isValidTeamCount, normalizeTeamName, MAX_TEAMS, type TeamStanding } from '@shared/types';
 import { scoreAnswer } from './answer-checker';
 
 // Data structure for deferred DB writes (batched at end of question)
@@ -142,10 +142,46 @@ class GameStateManager {
     return state.players.map((p) => ({ id: p.id, team: p.team ?? null }));
   }
 
-  /** Lobby only: move one player to another team. */
-  setPlayerTeam(sessionId: string, playerId: string, team: number): boolean {
+  /** Lobby only: the host moves a player; locking the teams does not stop the host. */
+  movePlayerToTeam(sessionId: string, playerId: string, team: number): boolean {
     const state = this.states.get(sessionId);
     if (!state || state.session.status !== 'lobby') return false;
+    return this.movePlayer(state, playerId, team);
+  }
+
+  /** Lobby only: a player moves themselves, unless the host has locked the teams. */
+  switchOwnTeam(sessionId: string, playerId: string, team: number): boolean {
+    const state = this.states.get(sessionId);
+    if (!state || state.session.status !== 'lobby' || state.session.teamsLocked) return false;
+    return this.movePlayer(state, playerId, team);
+  }
+
+  /** Lobby only: allow or forbid players to switch team themselves. */
+  setTeamsLocked(sessionId: string, locked: boolean): boolean {
+    const state = this.states.get(sessionId);
+    if (!state || state.session.status !== 'lobby' || typeof locked !== 'boolean') return false;
+    state.session.teamsLocked = locked;
+    return true;
+  }
+
+  /**
+   * Lobby only: name a team ('' restores the default name). Returns all the
+   * names for the database, or undefined if nothing was changed.
+   */
+  renameTeam(sessionId: string, team: number, rawName: unknown): string[] | undefined {
+    const state = this.states.get(sessionId);
+    if (!state || state.session.status !== 'lobby') return undefined;
+    if (!Number.isInteger(team) || team < 0 || team >= MAX_TEAMS) return undefined;
+    const name = normalizeTeamName(rawName);
+    if (name === undefined) return undefined;
+
+    const names = Array.from({ length: MAX_TEAMS }, (_, i) => state.session.teamNames?.[i] ?? '');
+    names[team] = name;
+    state.session.teamNames = names;
+    return names;
+  }
+
+  private movePlayer(state: InternalGameState, playerId: string, team: number): boolean {
     const teamCount = state.session.teamCount ?? 0;
     if (!Number.isInteger(team) || team < 0 || team >= teamCount) return false;
     const player = state.players.find((p) => p.id === playerId);
@@ -160,7 +196,7 @@ class GameStateManager {
     const state = this.states.get(sessionId);
     const teamCount = state?.session.teamCount ?? 0;
     if (!state || teamCount === 0) return undefined;
-    return computeTeamStandings(state.players, teamCount);
+    return computeTeamStandings(state.players, teamCount, state.session.teamNames);
   }
 
   /**
@@ -544,6 +580,8 @@ class GameStateManager {
       rank,
       finalRank: state.session.status === 'finished' ? rank : undefined,
       teamCount: state.session.teamCount ?? 0,
+      teamNames: state.session.teamNames,
+      teamsLocked: state.session.teamsLocked ?? false,
       teamStanding,
     };
   }

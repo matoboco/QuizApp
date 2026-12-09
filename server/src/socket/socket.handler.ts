@@ -325,6 +325,36 @@ function registerHostEvents(socket: TypedSocket): void {
       socket.emit('error', 'An error occurred while shuffling teams');
     }
   });
+
+  socket.on('host:set-teams-locked', async (data: { sessionId: string; locked: boolean }) => {
+    try {
+      if (!data || !ownsSession(data.sessionId)) return;
+      await gameEngine.setTeamsLocked(data.sessionId, data.locked);
+    } catch (err) {
+      console.error('[socket.io] Error in host:set-teams-locked:', err);
+      socket.emit('error', 'An error occurred while locking teams');
+    }
+  });
+
+  socket.on('host:move-player', async (data: { sessionId: string; playerId: string; team: number }) => {
+    try {
+      if (!data || !ownsSession(data.sessionId) || typeof data.playerId !== 'string') return;
+      await gameEngine.movePlayerToTeam(data.sessionId, data.playerId, data.team);
+    } catch (err) {
+      console.error('[socket.io] Error in host:move-player:', err);
+      socket.emit('error', 'An error occurred while moving the player');
+    }
+  });
+
+  socket.on('host:rename-team', async (data: { sessionId: string; team: number; name: string }) => {
+    try {
+      if (!data || !ownsSession(data.sessionId)) return;
+      await gameEngine.renameTeam(data.sessionId, data.team, data.name);
+    } catch (err) {
+      console.error('[socket.io] Error in host:rename-team:', err);
+      socket.emit('error', 'An error occurred while renaming the team');
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------

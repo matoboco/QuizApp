@@ -78,6 +78,7 @@ class HistoryService {
         'game_sessions.share_token',
         'game_sessions.quiz_id',
         'game_sessions.team_count',
+        'game_sessions.team_names',
         'quizzes.title as quiz_title',
       ])
       .where('game_sessions.id', '=', gameId)
@@ -153,6 +154,13 @@ class HistoryService {
     });
 
     const teamCount = Number(game.team_count ?? 0);
+    let teamNames: string[] | undefined;
+    try {
+      const parsed = game.team_names ? JSON.parse(game.team_names as string) : undefined;
+      if (Array.isArray(parsed)) teamNames = parsed.map((n) => (typeof n === 'string' ? n : ''));
+    } catch {
+      teamNames = undefined;
+    }
 
     const gameQuestions: GameQuestion[] = questions.map((q) => ({
       id: q.id,
@@ -173,8 +181,9 @@ class HistoryService {
       questions: gameQuestions,
       shareToken: (game.share_token as string) || null,
       teams: teamCount > 0
-        ? computeTeamStandings(players.map((p) => ({ team: p.team ?? undefined, score: p.score })), teamCount)
+        ? computeTeamStandings(players.map((p) => ({ team: p.team ?? undefined, score: p.score })), teamCount, teamNames)
         : undefined,
+      teamNames: teamCount > 0 ? teamNames : undefined,
     };
   }
 

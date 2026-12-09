@@ -13,24 +13,3 @@ export function TeamDot({ team, className }: { team: number; className?: string 
     />
   );
 }
-
-/** The team's colour and name in a pill. */
-export function TeamBadge({ team, className }: { team: number; className?: string }) {
-  const info = TEAMS[team];
-  if (!info) return null;
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-2 rounded-full bg-black/30 px-3 py-1 font-display font-bold text-white',
-        className
-      )}
-    >
-      <TeamDot team={team} />
-      Team {info.name}
-    </span>
-  );
-}
-
-export function teamName(team: number): string {
-  return TEAMS[team]?.name ?? '';
-}

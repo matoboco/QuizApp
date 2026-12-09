@@ -88,6 +88,8 @@ export interface GameSessionsTable {
   finished_at: string | null;
   share_token: string | null;
   team_count: Generated<number>;
+  team_names: string | null;
+  teams_locked: Generated<number>;
 }
 
 export interface PlayersTable {

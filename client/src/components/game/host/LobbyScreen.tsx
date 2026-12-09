@@ -17,6 +17,11 @@ interface LobbyScreenProps {
   teamCount?: number;
   onSetTeams: (teamCount: number) => void;
   onShuffleTeams: () => void;
+  teamNames?: string[];
+  onRenameTeam: (team: number, name: string) => void;
+  onMovePlayer: (playerId: string, team: number) => void;
+  teamsLocked?: boolean;
+  onSetTeamsLocked: (locked: boolean) => void;
 }
 
 export default function LobbyScreen({
@@ -28,6 +33,11 @@ export default function LobbyScreen({
   teamCount = 0,
   onSetTeams,
   onShuffleTeams,
+  teamNames,
+  onRenameTeam,
+  onMovePlayer,
+  teamsLocked = false,
+  onSetTeamsLocked,
 }: LobbyScreenProps) {
   const { play } = useSound();
   const prevCountRef = useRef(players.length);
@@ -117,11 +127,30 @@ export default function LobbyScreen({
                 {connectedCount}
               </span>
             </div>
-            <TeamSetupControl teamCount={teamCount} onSetTeams={onSetTeams} onShuffle={onShuffleTeams} />
+            <TeamSetupControl
+              teamCount={teamCount}
+              onSetTeams={onSetTeams}
+              onShuffle={onShuffleTeams}
+              locked={teamsLocked}
+              onSetLocked={onSetTeamsLocked}
+            />
           </div>
 
+          {teamCount > 0 && players.length > 0 && (
+            <p className="text-white/50 text-xs mb-3">
+              To move a player, drag them to another team or click their name. Click a team's name to rename it.
+            </p>
+          )}
+
           {teamCount > 0 ? (
-            <TeamLobbyGroups players={players} teamCount={teamCount} onKick={onKickPlayer} />
+            <TeamLobbyGroups
+              players={players}
+              teamCount={teamCount}
+              onKick={onKickPlayer}
+              teamNames={teamNames}
+              onRename={onRenameTeam}
+              onMove={onMovePlayer}
+            />
           ) : (
             <PlayerList
               players={players}

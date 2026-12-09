@@ -14,6 +14,18 @@ interface GameSessionRow {
   finished_at: string | null;
   share_token: string | null;
   team_count: number | null;
+  team_names: string | null;
+  teams_locked: number | null;
+}
+
+function parseTeamNames(json: string | null): string[] | undefined {
+  if (!json) return undefined;
+  try {
+    const names = JSON.parse(json);
+    return Array.isArray(names) ? names.map((n) => (typeof n === 'string' ? n : '')) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 interface CreateGameData {
@@ -41,6 +53,8 @@ function rowToGameSession(row: GameSessionRow): GameSession {
     finishedAt: row.finished_at ?? undefined,
     shareToken: row.share_token ?? undefined,
     teamCount: row.team_count ?? 0,
+    teamNames: parseTeamNames(row.team_names),
+    teamsLocked: row.teams_locked === 1,
   };
 }
 
@@ -135,6 +149,24 @@ export class GameRepository {
     await db
       .updateTable('game_sessions')
       .set({ team_count: teamCount })
+      .where('id', '=', id)
+      .execute();
+  }
+
+  async setTeamNames(id: string, names: string[]): Promise<void> {
+    const db = getKysely();
+    await db
+      .updateTable('game_sessions')
+      .set({ team_names: JSON.stringify(names) })
+      .where('id', '=', id)
+      .execute();
+  }
+
+  async setTeamsLocked(id: string, locked: boolean): Promise<void> {
+    const db = getKysely();
+    await db
+      .updateTable('game_sessions')
+      .set({ teams_locked: locked ? 1 : 0 })
       .where('id', '=', id)
       .execute();
   }

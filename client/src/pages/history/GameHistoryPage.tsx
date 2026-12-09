@@ -168,7 +168,7 @@ export default function GameHistoryPage() {
         {activeTab === 'players' && (
           <>
             {game.teams && <TeamResults teams={game.teams} />}
-            <PlayerResultsTable players={game.players} />
+            <PlayerResultsTable players={game.players} teamNames={game.teamNames} />
           </>
         )}
 

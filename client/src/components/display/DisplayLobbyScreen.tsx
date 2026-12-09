@@ -6,9 +6,10 @@ interface DisplayLobbyScreenProps {
   pin: string;
   players: Player[];
   teamCount?: number;
+  teamNames?: string[];
 }
 
-export default function DisplayLobbyScreen({ pin, players, teamCount = 0 }: DisplayLobbyScreenProps) {
+export default function DisplayLobbyScreen({ pin, players, teamCount = 0, teamNames }: DisplayLobbyScreenProps) {
   const joinUrl = `${window.location.origin}/play?pin=${pin}`;
   const connectedCount = players.filter((p) => p.isConnected).length;
 
@@ -77,7 +78,7 @@ export default function DisplayLobbyScreen({ pin, players, teamCount = 0 }: Disp
               </p>
             </div>
           ) : teamCount > 0 ? (
-            <TeamLobbyGroups players={players} teamCount={teamCount} />
+            <TeamLobbyGroups players={players} teamCount={teamCount} teamNames={teamNames} />
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
               {players.map((player) => (

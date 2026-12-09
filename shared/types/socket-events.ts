@@ -18,6 +18,12 @@ export interface ClientToServerEvents {
   'host:set-teams': (data: { sessionId: string; teamCount: number }) => void;
   /** Lobby only: deal the players into the teams again, at random */
   'host:shuffle-teams': (sessionId: string) => void;
+  /** Lobby only: allow or forbid players to move themselves to another team */
+  'host:set-teams-locked': (data: { sessionId: string; locked: boolean }) => void;
+  /** Lobby only: move one player to another team (works when the teams are locked too) */
+  'host:move-player': (data: { sessionId: string; playerId: string; team: number }) => void;
+  /** Lobby only: give a team a name; an empty name restores the default */
+  'host:rename-team': (data: { sessionId: string; team: number; name: string }) => void;
 
   // Player events
   'player:join': (data: { pin: string; nickname: string }, callback: (response: { success: boolean; error?: string; playerId?: string; sessionId?: string; token?: string }) => void) => void;

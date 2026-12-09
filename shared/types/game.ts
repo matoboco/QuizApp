@@ -17,6 +17,10 @@ export interface GameSession {
   shareToken?: string;
   /** Number of teams; 0 or missing means everyone plays for themselves */
   teamCount?: number;
+  /** The host's names for the teams, by team index; an empty entry means the default name */
+  teamNames?: string[];
+  /** True when players may not move themselves to another team */
+  teamsLocked?: boolean;
 }
 
 export interface Player {
@@ -109,6 +113,8 @@ export interface PlayerGameState {
   finalRank?: number;
   /** Number of teams in this game; 0 or missing means no teams */
   teamCount?: number;
+  teamNames?: string[];
+  teamsLocked?: boolean;
   /** The player's own team; set together with `rank` */
   teamStanding?: TeamStanding;
 }

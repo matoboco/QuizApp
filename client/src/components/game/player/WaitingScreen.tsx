@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { TEAMS } from '@shared/types/teams';
+import { TEAMS, teamLabel } from '@shared/types/teams';
 
 interface WaitingScreenProps {
   nickname: string;
@@ -7,6 +7,7 @@ interface WaitingScreenProps {
   /** The player's team, in team mode */
   team?: number;
   teamCount?: number;
+  teamNames?: string[];
   /** Lets the player move to another team (lobby only) */
   onSetTeam?: (team: number) => void;
 }
@@ -24,6 +25,7 @@ export default function WaitingScreen({
   playerCount,
   team,
   teamCount = 0,
+  teamNames,
   onSetTeam,
 }: WaitingScreenProps) {
   // Use a stable message based on the nickname
@@ -73,8 +75,8 @@ export default function WaitingScreen({
           >
             <p className="text-primary-300 text-sm uppercase tracking-wider mb-1">Your team</p>
             <p className="flex items-center justify-center gap-2 text-2xl font-display font-bold text-white">
-              <span className="w-4 h-4 rounded-full ring-2 ring-white/70" style={{ backgroundColor: TEAMS[team].color }} />
-              {TEAMS[team].name}
+              <span className="flex-shrink-0 w-4 h-4 rounded-full ring-2 ring-white/70" style={{ backgroundColor: TEAMS[team].color }} />
+              <span className="min-w-0 break-words">{teamLabel(team, teamNames)}</span>
             </p>
           </div>
 
@@ -94,7 +96,7 @@ export default function WaitingScreen({
                     )}
                   >
                     <span className="w-3 h-3 rounded-full ring-1 ring-white/70" style={{ backgroundColor: t.color }} />
-                    {t.name}
+                    {teamNames?.[index] || t.name}
                   </button>
                 ))}
               </div>
