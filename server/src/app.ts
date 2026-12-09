@@ -59,6 +59,20 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 // Routes
 // ---------------------------------------------------------------------------
 const apiPrefix = `${config.basePath}/api`;
+
+// A client that does not say which build it is was built before the app
+// learned to update itself, and may be running from an index.html the browser
+// cached back then. Make the browser drop its cache, so that at least the
+// next page load gets the current build. Only on the calls every host page
+// makes: uploads are fetched by <img>, which cannot send the header.
+const dropStaleClientCache = (req: Request, res: Response, next: NextFunction) => {
+  if (!req.get('x-client-build')) {
+    res.setHeader('Clear-Site-Data', '"cache"');
+  }
+  next();
+};
+app.use(`${apiPrefix}/auth`, dropStaleClientCache);
+app.use(`${apiPrefix}/quizzes`, dropStaleClientCache);
 app.use(`${apiPrefix}/auth`, authRouter);
 app.use(`${apiPrefix}/quizzes`, quizRouter);
 app.use(`${apiPrefix}/games`, gameRouter);

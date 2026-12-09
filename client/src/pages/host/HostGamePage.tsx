@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useHostGame } from '@/hooks/useHostGame';
 import { useSound } from '@/context/SoundContext';
@@ -8,6 +8,9 @@ import GameControls from '@/components/game/host/GameControls';
 import FinalResultsScreen from '@/components/game/host/FinalResultsScreen';
 import SoundToggle from '@/components/ui/SoundToggle';
 import ReactionOverlay from '@/components/game/reactions/ReactionOverlay';
+import Modal from '@/components/common/Modal';
+import Button from '@/components/common/Button';
+import { useToast } from '@/hooks/useToast';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 
 export default function HostGamePage() {
@@ -36,6 +39,7 @@ export default function HostGamePage() {
     setTeamsLocked,
     renameTeam,
     movePlayer,
+    cancelGame,
   } = useHostGame(sessionId!);
 
   useEffect(() => {
@@ -51,6 +55,25 @@ export default function HostGamePage() {
 
   const handleBackToDashboard = () => {
     navigate('/dashboard');
+  };
+
+  const [confirmClose, setConfirmClose] = useState(false);
+  const { addToast } = useToast();
+
+  // Leaving the lobby closes the game: an open game would keep the quiz locked for editing
+  const closeLobby = async () => {
+    setConfirmClose(false);
+    if (await cancelGame()) {
+      navigate('/dashboard');
+    } else {
+      addToast('error', 'The game could not be closed. Try again.');
+    }
+  };
+
+  const handleLobbyBack = () => {
+    // Nobody to disappoint: close it without asking
+    if (gameState && gameState.players.length > 0) setConfirmClose(true);
+    else void closeLobby();
   };
 
   // Loading state
@@ -109,7 +132,28 @@ export default function HostGamePage() {
           onMovePlayer={movePlayer}
           teamsLocked={gameState.session.teamsLocked}
           onSetTeamsLocked={setTeamsLocked}
+          onBack={handleLobbyBack}
         />
+        <Modal
+          isOpen={confirmClose}
+          onClose={() => setConfirmClose(false)}
+          title="Close this game?"
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setConfirmClose(false)}>
+                Keep it open
+              </Button>
+              <Button variant="danger" onClick={closeLobby}>
+                Close game
+              </Button>
+            </>
+          }
+        >
+          <p className="text-gray-300">
+            {gameState.players.length} player{gameState.players.length !== 1 ? 's have' : ' has'} already joined.
+            Closing the game sends them away and the PIN stops working.
+          </p>
+        </Modal>
         <ReactionOverlay socket={socket} />
       </>
     );

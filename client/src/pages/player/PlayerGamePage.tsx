@@ -36,7 +36,7 @@ function ReconnectingOverlay() {
   );
 }
 
-function KickedScreen({ onBack }: { onBack: () => void }) {
+function KickedScreen({ onBack, cancelled }: { onBack: () => void; cancelled: boolean }) {
   return (
     <div className="min-h-screen bg-red-700 flex flex-col items-center justify-center px-6 text-center">
       <div className="w-20 h-20 rounded-full bg-red-500 flex items-center justify-center mb-6 animate-bounce-in">
@@ -56,10 +56,10 @@ function KickedScreen({ onBack }: { onBack: () => void }) {
         </svg>
       </div>
       <h1 className="text-3xl font-display font-bold text-white mb-2">
-        You've been removed
+        {cancelled ? 'Game closed' : "You've been removed"}
       </h1>
       <p className="text-red-200 mb-8">
-        The host removed you from the game.
+        {cancelled ? 'The host closed this game before it started.' : 'The host removed you from the game.'}
       </p>
       <button
         onClick={onBack}
@@ -84,17 +84,18 @@ export default function PlayerGamePage() {
     lastResult,
     countdown,
     isKicked,
+    isCancelled,
     submitAnswer,
   } = usePlayerGame();
 
   // Kicked sound
   useEffect(() => {
-    if (isKicked) play('kicked');
-  }, [isKicked, play]);
+    if (isKicked && !isCancelled) play('kicked');
+  }, [isKicked, isCancelled, play]);
 
   // If kicked, show kicked screen
   if (isKicked) {
-    return <KickedScreen onBack={() => navigate('/play')} />;
+    return <KickedScreen onBack={() => navigate('/play')} cancelled={isCancelled} />;
   }
 
   // If not connected, show reconnecting overlay on top of current content

@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { API_BASE_URL, AUTH_TOKEN_KEY } from '@/lib/constants';
+import { BUILD_ID } from '@/lib/buildVersion';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/+$/, '');
 
@@ -7,6 +8,8 @@ const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
+    // Tells the server this is a build that keeps itself up to date (see server/src/app.ts)
+    'X-Client-Build': BUILD_ID,
   },
 });
 

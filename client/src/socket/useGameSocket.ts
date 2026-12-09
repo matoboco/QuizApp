@@ -44,6 +44,8 @@ interface UseHostGameSocketReturn {
   setTeamsLocked: (locked: boolean) => void;
   renameTeam: (team: number, name: string) => void;
   movePlayer: (playerId: string, team: number) => void;
+  /** Closes a game that is still in the lobby; resolves to false if it could not be closed */
+  cancelGame: () => Promise<boolean>;
 }
 
 /**
@@ -72,6 +74,9 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
       storeReconnectionData(sessionId);
     }
   }, [sessionId]);
+
+  // True while this tab is closing the game itself
+  const cancellingRef = useRef(false);
 
   // Keep sessionId in a ref so callbacks always see the latest value
   const sessionIdRef = useRef(sessionId);
@@ -175,6 +180,11 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
       setDisplayCount(count);
     };
 
+    // Closed from another tab of the host; the tab that closed it leaves by itself
+    const onCancelled = () => {
+      if (!cancellingRef.current) setError('This game was closed.');
+    };
+
     socket.on('game:state-update', onStateUpdate);
     socket.on('game:player-joined', onPlayerJoined);
     socket.on('game:player-left', onPlayerLeft);
@@ -185,6 +195,7 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
     socket.on('game:finished', onFinished);
     socket.on('error', onError);
     socket.on('display:count-update', onDisplayCountUpdate);
+    socket.on('game:cancelled', onCancelled);
     socket.on('game:preload-images', preloadImages);
 
     return () => {
@@ -198,6 +209,7 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
       socket.off('game:finished', onFinished);
       socket.off('error', onError);
       socket.off('display:count-update', onDisplayCountUpdate);
+      socket.off('game:cancelled', onCancelled);
       socket.off('game:preload-images', preloadImages);
     };
   }, [socket]);
@@ -255,6 +267,23 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
     [socket]
   );
 
+  const cancelGame = useCallback(
+    () =>
+      new Promise<boolean>((resolve) => {
+        if (!socket?.connected) return resolve(false);
+        cancellingRef.current = true;
+        const done = (success: boolean) => {
+          clearTimeout(timeout);
+          if (success) clearReconnectionData();
+          else cancellingRef.current = false;
+          resolve(success);
+        };
+        const timeout = setTimeout(() => done(false), 5000);
+        socket.emit('host:cancel-game', sessionIdRef.current, (response) => done(!!response?.success));
+      }),
+    [socket]
+  );
+
   const movePlayer = useCallback(
     (playerId: string, team: number) => {
       socket?.emit('host:move-player', { sessionId: sessionIdRef.current, playerId, team });
@@ -291,6 +320,7 @@ export function useHostGameSocket(sessionId: string): UseHostGameSocketReturn {
     setTeamsLocked,
     renameTeam,
     movePlayer,
+    cancelGame,
   };
 }
 
@@ -313,6 +343,8 @@ interface UsePlayerGameSocketReturn {
   lastResult: ScoreBreakdown | null;
   countdown: number | null;
   isKicked: boolean;
+  /** The host closed the game before it started */
+  isCancelled: boolean;
   isReconnecting: boolean;
   reconnectAttempt: number;
   maxAttempts: number;
@@ -343,6 +375,7 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
   const [lastResult, setLastResult] = useState<ScoreBreakdown | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isKicked, setIsKicked] = useState(false);
+  const [isCancelled, setIsCancelled] = useState(false);
 
   // Track sessionId and playerId for reconnection
   const [activeSessionId, setActiveSessionId] = useState<string | undefined>(
@@ -468,6 +501,11 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
       setActivePlayerId(undefined);
     };
 
+    const onPlayerGameCancelled = () => {
+      setIsCancelled(true);
+      onKicked();
+    };
+
     const onGameFinished = (data: {
       rank: number;
       totalScore: number;
@@ -507,6 +545,7 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
     socket.on('player:answer-result', onAnswerResult);
     socket.on('player:game-status', onGameStatus);
     socket.on('player:kicked', onKicked);
+    socket.on('game:cancelled', onPlayerGameCancelled);
     socket.on('player:game-finished', onGameFinished);
     socket.on('error', onError);
     socket.on('game:countdown', onCountdown);
@@ -520,6 +559,7 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
       socket.off('player:answer-result', onAnswerResult);
       socket.off('player:game-status', onGameStatus);
       socket.off('player:kicked', onKicked);
+      socket.off('game:cancelled', onPlayerGameCancelled);
       socket.off('player:game-finished', onGameFinished);
       socket.off('error', onError);
       socket.off('game:countdown', onCountdown);
@@ -584,6 +624,7 @@ export function usePlayerGameSocket(): UsePlayerGameSocketReturn {
     lastResult,
     countdown,
     isKicked,
+    isCancelled,
     isReconnecting,
     reconnectAttempt,
     maxAttempts,

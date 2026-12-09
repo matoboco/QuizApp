@@ -14,6 +14,8 @@ export interface ClientToServerEvents {
   'host:show-leaderboard': (sessionId: string) => void;
   'host:end-game': (sessionId: string) => void;
   'host:kick-player': (data: { sessionId: string; playerId: string }) => void;
+  /** Lobby only: close a game that has not started; it is deleted as if it had never been opened */
+  'host:cancel-game': (sessionId: string, callback: (response: { success: boolean }) => void) => void;
   /** Lobby only: split the players into `teamCount` teams (0 = no teams) */
   'host:set-teams': (data: { sessionId: string; teamCount: number }) => void;
   /** Lobby only: deal the players into the teams again, at random */
@@ -71,6 +73,8 @@ export interface ServerToClientEvents {
   /** Images of the upcoming question, to be fetched ahead of time */
   'game:preload-images': (urls: string[]) => void;
   'game:time-up': () => void;
+  /** The host closed the game before it started */
+  'game:cancelled': () => void;
 }
 
 export interface InterServerEvents {

@@ -306,6 +306,20 @@ function registerHostEvents(socket: TypedSocket): void {
   const ownsSession = (sessionId: string): boolean =>
     socket.data.type === 'host' && !!socket.data.userId && gameStateManager.getHostId(sessionId) === socket.data.userId;
 
+  socket.on('host:cancel-game', async (sessionId: string, callback?: (response: { success: boolean }) => void) => {
+    const reply = (success: boolean) => typeof callback === 'function' && callback({ success });
+    try {
+      // The lobby may not be in memory (e.g. after a server restart)
+      if (socket.data.type !== 'host' || typeof sessionId !== 'string') return reply(false);
+      await gameEngine.ensureLobbyState(sessionId);
+      if (!ownsSession(sessionId)) return reply(false);
+      reply(await gameEngine.cancelLobby(sessionId));
+    } catch (err) {
+      console.error('[socket.io] Error in host:cancel-game:', err);
+      reply(false);
+    }
+  });
+
   socket.on('host:set-teams', async (data: { sessionId: string; teamCount: number }) => {
     try {
       if (!data || !ownsSession(data.sessionId) || !isValidTeamCount(data.teamCount)) return;

@@ -494,6 +494,24 @@ class GameEngine {
   }
 
   /**
+   * Close a game that is still in the lobby. The session and its players are
+   * deleted, so the quiz does not count as played (and stays editable).
+   * Returns false if the game has already started or does not exist.
+   */
+  async cancelLobby(sessionId: string): Promise<boolean> {
+    if (gameStateManager.getStatus(sessionId) !== 'lobby' || this.startingSessions.has(sessionId)) return false;
+
+    // Out of memory first, so nobody can join or start it while it is being deleted
+    gameStateManager.removeGameState(sessionId);
+    this.io.to(playerRoom(sessionId)).emit('game:cancelled');
+    this.io.to(hostRoom(sessionId)).emit('game:cancelled');
+
+    await playerRepository.deleteBySessionId(sessionId);
+    await gameRepository.delete(sessionId);
+    return true;
+  }
+
+  /**
    * Kick a player from the game.
    */
   async kickPlayer(sessionId: string, playerId: string): Promise<void> {

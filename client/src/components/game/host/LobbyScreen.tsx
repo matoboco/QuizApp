@@ -22,6 +22,8 @@ interface LobbyScreenProps {
   onMovePlayer: (playerId: string, team: number) => void;
   teamsLocked?: boolean;
   onSetTeamsLocked: (locked: boolean) => void;
+  /** Closes the lobby and returns to the host's quizzes */
+  onBack: () => void;
 }
 
 export default function LobbyScreen({
@@ -38,6 +40,7 @@ export default function LobbyScreen({
   onMovePlayer,
   teamsLocked = false,
   onSetTeamsLocked,
+  onBack,
 }: LobbyScreenProps) {
   const { play } = useSound();
   const prevCountRef = useRef(players.length);
@@ -53,7 +56,19 @@ export default function LobbyScreen({
   const connectedCount = players.filter((p) => p.isConnected).length;
 
   return (
-    <div className="game-bg flex flex-col">
+    <div className="game-bg flex flex-col relative">
+      <button
+        type="button"
+        onClick={onBack}
+        className="absolute top-4 left-4 z-10 flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 px-3 py-2 text-sm font-semibold text-white/80 hover:text-white transition-colors"
+        title="Close this game and go back to your quizzes"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+          <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
+        </svg>
+        My quizzes
+      </button>
+
       {/* Top section: PIN & QR */}
       <div className="flex-shrink-0 pt-8 pb-6 px-4">
         <div className="max-w-4xl mx-auto">

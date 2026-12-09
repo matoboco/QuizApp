@@ -39,6 +39,7 @@ See [all screenshots](docs/SCREENSHOTS.md) for a complete walkthrough of every s
 - Live player list with connection status
 - Automatic game flow: question → answers → results → leaderboard → next question
 - Host can kick players from the lobby
+- Host can close a game that has not started (**My quizzes** in the lobby): the game is deleted, so the quiz stays editable
 - **Remote Display** — open `/display` on a projector, enter the game PIN, and it mirrors the host screen (lobby, questions, results, leaderboard) in read-only mode; multiple displays supported simultaneously
 - **Team mode** — in the lobby the host can split the players into 2–6 teams (and reshuffle them). Everyone still answers on their own phone; a team's score is the average of its members' scores, so team size does not matter. Players are dealt evenly as they join and can switch team on their phone until the game starts, unless the host locks the teams. The host can always move a player to another team (drag them, or click their name) and rename the teams (click a team's name). The big screen shows a team leaderboard next to the players' one and the winning team at the end; phones show the team and its place; game history keeps the team results
 - **Emoji reactions** — players tap one of six emoji on their phone and it floats up the big screen (host and remote displays) with their nickname. Available in the lobby and between questions, switched off while a question is being answered; rate-limited per player and per game

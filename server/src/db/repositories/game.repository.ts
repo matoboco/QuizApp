@@ -144,6 +144,11 @@ export class GameRepository {
       .execute();
   }
 
+  async delete(id: string): Promise<void> {
+    const db = getKysely();
+    await db.deleteFrom('game_sessions').where('id', '=', id).execute();
+  }
+
   async setTeamCount(id: string, teamCount: number): Promise<void> {
     const db = getKysely();
     await db

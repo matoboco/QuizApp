@@ -17,6 +17,7 @@ export function usePlayerGame() {
     lastResult,
     countdown,
     isKicked,
+    isCancelled,
     joinGame: socketJoinGame,
     submitAnswer: socketSubmitAnswer,
   } = usePlayerGameSocket();
@@ -88,6 +89,7 @@ export function usePlayerGame() {
     lastResult,
     countdown,
     isKicked,
+    isCancelled,
     isJoining,
 
     // Actions

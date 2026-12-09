@@ -147,7 +147,17 @@ export function useDisplaySocket(): UseDisplaySocketReturn {
       setError(message);
     };
 
+    // The host closed the game before it started: back to the PIN form
+    const onCancelled = () => {
+      localStorage.removeItem(DISPLAY_TOKEN_KEY);
+      hasReceivedState.current = false;
+      setIsAttached(false);
+      setGameState(null);
+      setError('The host closed this game.');
+    };
+
     socket.on('game:state-update', onStateUpdate);
+    socket.on('game:cancelled', onCancelled);
 
     socket.on('game:preload-images', preloadImages);
     socket.on('game:player-joined', onPlayerJoined);
@@ -160,6 +170,7 @@ export function useDisplaySocket(): UseDisplaySocketReturn {
 
     return () => {
       socket.off('game:state-update', onStateUpdate);
+      socket.off('game:cancelled', onCancelled);
       socket.off('game:preload-images', preloadImages);
       socket.off('game:player-joined', onPlayerJoined);
       socket.off('game:player-left', onPlayerLeft);

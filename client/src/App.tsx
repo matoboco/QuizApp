@@ -23,11 +23,13 @@ import DisplayPage from '@/pages/display/DisplayPage';
 import QuizPreviewPage from '@/pages/host/QuizPreviewPage';
 import PreviewFramePage from '@/pages/host/PreviewFramePage';
 import Snowfall from '@/components/effects/Snowfall';
+import VersionWatcher from '@/components/common/VersionWatcher';
 
 function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/+$/, '')}>
       <Snowfall />
+      <VersionWatcher />
       <ToastProvider>
         <SoundProvider>
         <AuthProvider>
