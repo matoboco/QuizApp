@@ -26,9 +26,10 @@ import {
 /**
  * Runs a simulated game of `quiz` in the browser. `autoAdvance` moves through
  * the phases after a question by itself, as a real game does; without it
- * they wait for the host controls.
+ * they wait for the host controls. `teamCount` shows the game as played in
+ * that many teams (0 = no teams).
  */
-export function useQuizPreview(quiz: Quiz, autoAdvance: boolean) {
+export function useQuizPreview(quiz: Quiz, autoAdvance: boolean, teamCount = 0) {
   const questions = useMemo(() => sortedQuestions(quiz), [quiz]);
   const total = questions.length;
   const [sim, setSim] = useState<SimState>(() => createSim());
@@ -123,12 +124,12 @@ export function useQuizPreview(quiz: Quiz, autoAdvance: boolean) {
   );
 
   const hostPayload: PreviewHostPayload = useMemo(
-    () => ({ gameState: hostStateOf(sim, quiz, questions), isLastQuestion: sim.index >= total - 1 }),
-    [sim, quiz, questions, total],
+    () => ({ gameState: hostStateOf(sim, quiz, questions, teamCount), isLastQuestion: sim.index >= total - 1 }),
+    [sim, quiz, questions, total, teamCount],
   );
   const playerPayload: PreviewPlayerPayload = useMemo(
-    () => ({ playerState: playerStateOf(sim, questions), countdown: sim.status === 'question' ? countdown : null, run: sim.run }),
-    [sim, questions, countdown],
+    () => ({ playerState: playerStateOf(sim, questions, teamCount), countdown: sim.status === 'question' ? countdown : null, run: sim.run }),
+    [sim, questions, countdown, teamCount],
   );
 
   return { sim, total, hostPayload, playerPayload, control, answer, restart, jumpTo };

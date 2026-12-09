@@ -24,7 +24,7 @@ See [all screenshots](docs/SCREENSHOTS.md) for a complete walkthrough of every s
 - Optional description/hint text per question (shown to players below question)
 - Up to four images per question (uploaded or by URL), plus an optional timed hint (text and/or images)
 - **Picture answers** — in multiple choice, multi select and ordering questions the answers can be pictures instead of text (with an optional caption). It is all or nothing: a question's answers are either all pictures or all text
-- **Quiz preview** — try a quiz out without starting a game: the big screen and a player's phone side by side, with simulated players, the real timers, hints and scoring. Open it with **Preview** in the quiz editor or in a quiz card's `⋯` menu; nothing is saved and nobody can join
+- **Quiz preview** — try a quiz out without starting a game: the big screen and a player's phone side by side, with simulated players, the real timers, hints and scoring. A **Teams** selector in the preview toolbar shows the same game as played in 2–6 teams. Open it with **Preview** in the quiz editor or in a quiz card's `⋯` menu; nothing is saved and nobody can join
 - 8 distinct answer colors and shapes for multi-select/ordering questions
 - **Public / Private** quiz visibility — public quizzes are visible to all users, private quizzes are only visible to the owner
 - **Quiz duplication** — duplicate your own or any public quiz to create an editable copy

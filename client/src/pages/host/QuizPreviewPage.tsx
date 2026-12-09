@@ -5,6 +5,7 @@ import { getPublicQuizApi, getQuizApi } from '@/api/quiz.api';
 import { useQuizPreview } from '@/hooks/useQuizPreview';
 import { isPreviewMessage, sortedQuestions, type PreviewMessage, type PreviewRole } from '@/lib/previewSim';
 import { cn } from '@/lib/utils';
+import { MIN_TEAMS, MAX_TEAMS } from '@shared/types/teams';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 
 type View = 'both' | 'host' | 'player';
@@ -23,7 +24,8 @@ const PHASE_LABELS: Record<string, string> = {
 function Preview({ quiz, onExit }: { quiz: Quiz; onExit: () => void }) {
   const [autoAdvance, setAutoAdvance] = useState(true);
   const [view, setView] = useState<View>(() => (window.innerWidth >= 1024 ? 'both' : 'player'));
-  const { sim, total, hostPayload, playerPayload, control, answer, restart, jumpTo } = useQuizPreview(quiz, autoAdvance);
+  const [teamCount, setTeamCount] = useState(0);
+  const { sim, total, hostPayload, playerPayload, control, answer, restart, jumpTo } = useQuizPreview(quiz, autoAdvance, teamCount);
   const questions = sortedQuestions(quiz);
 
   const hostFrame = useRef<HTMLIFrameElement>(null);
@@ -108,6 +110,23 @@ function Preview({ quiz, onExit }: { quiz: Quiz; onExit: () => void }) {
         <label className="flex items-center gap-1.5 cursor-pointer" title="Move on after each question automatically, as a real game does">
           <input type="checkbox" checked={autoAdvance} onChange={(e) => setAutoAdvance(e.target.checked)} />
           Auto-advance
+        </label>
+
+        <label className="flex items-center gap-1.5" title="Show the game as played in teams">
+          <span className="text-white/60">Teams</span>
+          <select
+            value={teamCount}
+            onChange={(e) => setTeamCount(Number(e.target.value))}
+            aria-label="Number of teams"
+            className="rounded-lg border border-white/20 bg-gray-900 px-2 py-1 text-white"
+          >
+            <option value={0}>Off</option>
+            {Array.from({ length: MAX_TEAMS - MIN_TEAMS + 1 }, (_, i) => MIN_TEAMS + i).map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
         </label>
 
         <button onClick={restart} className="rounded-lg border border-white/20 px-2 py-1 font-semibold hover:bg-white/10">

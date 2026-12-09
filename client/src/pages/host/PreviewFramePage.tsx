@@ -37,7 +37,7 @@ function HostFrame({ gameState, isLastQuestion }: PreviewHostPayload) {
   const control = (action: PreviewControl) => () => send({ source: 'quiz-preview', type: 'control', action });
 
   if (status === 'finished') {
-    return <FinalResultsScreen leaderboard={gameState.leaderboard} sessionId="" onBackToDashboard={control('exit')} preview />;
+    return <FinalResultsScreen leaderboard={gameState.leaderboard} teams={gameState.teams} sessionId="" onBackToDashboard={control('exit')} preview />;
   }
 
   return (

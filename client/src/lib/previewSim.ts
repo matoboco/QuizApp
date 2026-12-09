@@ -15,6 +15,7 @@ import type {
 } from '@shared/types/game';
 import type { ScoreBreakdown } from '@shared/types/scoring';
 import { scoreAnswer } from '@shared/types/answer-check';
+import { computeTeamStandings } from '@shared/types/teams';
 
 export const PREVIEW_PLAYER_ID = 'preview-you';
 const SESSION_ID = 'preview';
@@ -172,8 +173,17 @@ export function botAnswerTimes(sim: SimState, question: Question): { bot: SimBot
 
 // ── What the screens are given (mirrors game-state.manager.ts) ─────────
 
-export function leaderboardOf(sim: SimState): LeaderboardEntry[] {
-  return [...sim.players]
+/**
+ * The players dealt into `teamCount` teams in join order, as the real lobby
+ * does (0 = no teams). Teams are only a way of looking at the same game, so
+ * the number can be changed in the middle of a preview.
+ */
+function withTeams(players: Player[], teamCount: number): Player[] {
+  return teamCount > 0 ? players.map((p, i) => ({ ...p, team: i % teamCount })) : players;
+}
+
+export function leaderboardOf(sim: SimState, teamCount = 0): LeaderboardEntry[] {
+  return withTeams(sim.players, teamCount)
     .map((player, position) => ({ player, position }))
     .sort((a, b) => b.player.score - a.player.score || a.position - b.position)
     .map(({ player }, i) => ({
@@ -182,6 +192,7 @@ export function leaderboardOf(sim: SimState): LeaderboardEntry[] {
       score: player.score,
       rank: i + 1,
       streak: player.streak,
+      team: player.team,
       lastScoreBreakdown: sim.answers[player.id]?.breakdown,
     }));
 }
@@ -200,8 +211,9 @@ function distributionOf(sim: SimState, question: Question): AnswerDistribution[]
 }
 
 /** The state the host screen and displays receive. */
-export function hostStateOf(sim: SimState, quiz: Quiz, questions: Question[]): GameState {
+export function hostStateOf(sim: SimState, quiz: Quiz, questions: Question[], teamCount = 0): GameState {
   const question = questions[sim.index];
+  const players = withTeams(sim.players, teamCount);
   return {
     session: {
       id: SESSION_ID,
@@ -211,22 +223,25 @@ export function hostStateOf(sim: SimState, quiz: Quiz, questions: Question[]): G
       status: sim.status,
       currentQuestionIndex: Math.max(sim.index, 0),
       createdAt: sim.players[0].joinedAt,
+      teamCount,
     },
-    players: sim.players,
+    players,
     currentQuestion: question,
-    leaderboard: leaderboardOf(sim),
+    leaderboard: leaderboardOf(sim, teamCount),
     answerDistribution: sim.status === 'result' && question ? distributionOf(sim, question) : undefined,
     questionStartedAt: sim.startedAt,
     totalQuestions: questions.length,
     answeredCount: Object.keys(sim.answers).length,
     hintRevealed: sim.hintRevealed,
+    teams: teamCount > 0 ? computeTeamStandings(players, teamCount) : undefined,
   };
 }
 
 /** The state a player's phone receives: no correct answers, no hint before its time. */
-export function playerStateOf(sim: SimState, questions: Question[]): PlayerGameState {
+export function playerStateOf(sim: SimState, questions: Question[], teamCount = 0): PlayerGameState {
   const question = questions[sim.index];
-  const me = sim.players.find((p) => p.id === PREVIEW_PLAYER_ID)!;
+  const players = withTeams(sim.players, teamCount);
+  const me = players.find((p) => p.id === PREVIEW_PLAYER_ID)!;
   const revealAnswer = sim.status !== 'question' && sim.status !== 'starting';
   const showRank = sim.status === 'leaderboard' || sim.status === 'finished';
   const rank = showRank ? leaderboardOf(sim).find((e) => e.playerId === PREVIEW_PLAYER_ID)?.rank : undefined;
@@ -257,6 +272,11 @@ export function playerStateOf(sim: SimState, questions: Question[]): PlayerGameS
     hasAnswered: !!sim.answers[PREVIEW_PLAYER_ID],
     rank,
     finalRank: sim.status === 'finished' ? rank : undefined,
+    teamCount,
+    // Like the rank, the player's own team standing arrives with the leaderboard
+    teamStanding: showRank && teamCount > 0
+      ? computeTeamStandings(players, teamCount).find((t) => t.team === me.team)
+      : undefined,
   };
 }
 
